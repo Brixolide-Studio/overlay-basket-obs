@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Overlay Basket OBS</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    user-select: none;
+  }
+
+  body {
+    background-color: transparent;
+    overflow: hidden;
+    display: flex;
+    justify-content: center;
+    padding-top: 30px; /* Position en haut de l'écran */
+  }
+
+  .scoreboard {
+    display: flex;
+    align-items: stretch;
+    background: linear-gradient(180deg, #1a1f29 0%, #0d1017 100%);
+    border-radius: 10px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    color: #ffffff;
+    height: 76px;
+    overflow: hidden;
+  }
+
+  /* Blocs Équipes */
+  .team {
+    display: flex;
+    align-items: center;
+    padding: 0 18px;
+    gap: 14px;
+    min-width: 280px;
+    position: relative;
+  }
+
+  .team-left {
+    justify-content: flex-start;
+    border-right: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  .team-right {
+    justify-content: flex-end;
+    border-left: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  .team-logo {
+    width: 50px;
+    height: 50px;
+    object-fit: contain;
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 6px;
+    padding: 3px;
+  }
+
+  .team-info {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .team-right .team-info {
+    align-items: flex-end;
+  }
+
+  .team-name {
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    line-height: 1;
+  }
+
+  /* Barre des fautes (5 segments) */
+  .fouls-container {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .foul-pip {
+    width: 18px;
+    height: 7px;
+    background-color: rgba(255, 255, 255, 0.18);
+    border-radius: 2px;
+    transition: all 0.25s ease;
+  }
+
+  /* Couleur normale des fautes (1 à 4) */
+  .foul-pip.active {
+    background-color: #f59e0b;
+    box-shadow: 0 0 6px rgba(245, 158, 11, 0.6);
+  }
+
+  /* Couleur pénalité (5 fautes et plus) */
+  .fouls-container.penalty .foul-pip.active {
+    background-color: #ef4444;
+    box-shadow: 0 0 10px rgba(239, 68, 68, 0.9);
+  }
+
+  .penalty-badge {
+    font-size: 10px;
+    font-weight: 900;
+    background-color: #ef4444;
+    color: white;
+    padding: 1px 5px;
+    border-radius: 3px;
+    margin-left: 4px;
+    display: none;
+    letter-spacing: 0.5px;
+  }
+
+  .fouls-container.penalty .penalty-badge {
+    display: inline-block;
+  }
+
+  /* Scores */
+  .score {
+    font-size: 42px;
+    font-weight: 900;
+    min-width: 75px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    background: rgba(255, 255, 255, 0.04);
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 12px;
+  }
+
+  /* Bloc Central : Chrono + Période */
+  .center-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 0 22px;
+    background: #07090d;
+    min-width: 150px;
+  }
+
+  .period {
+    font-size: 14px;
+    font-weight: 800;
+    color: #38bdf8;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin-bottom: 2px;
+  }
+
+  .timer {
+    font-size: 32px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 1px;
+    line-height: 1;
+  }
+
+  .timer.low-time {
+    color: #ef4444;
+  }
+</style>
+</head>
+<body>
+
+  <div class="scoreboard">
+    <!-- ÉQUIPE GAUCHE : EXT -->
+    <div class="team team-left">
+      <img src="EXT.png" alt="Logo EXT" class="team-logo" onerror="this.style.opacity='0.2'">
+      <div class="team-info">
+        <div class="team-name" id="name-ext">EXTERIEUR</div>
+        <div class="fouls-container" id="fouls-ext">
+          <div class="foul-pip"></div>
+          <div class="foul-pip"></div>
+          <div class="foul-pip"></div>
+          <div class="foul-pip"></div>
+          <div class="foul-pip"></div>
+          <span class="penalty-badge">PÉNALITÉ</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="score" id="score-ext">0</div>
+
+    <!-- CENTRE : PÉRIODE & TEMPS -->
+    <div class="center-box">
+      <div class="period" id="period-display">Q1</div>
+      <div class="timer" id="timer-display">10:00</div>
+    </div>
+
+    <div class="score" id="score-dom">0</div>
+
+    <!-- ÉQUIPE DROITE : DOM -->
+    <div class="team team-right">
+      <div class="team-info">
+        <div class="team-name" id="name-dom">DOMICILE</div>
+        <div class="fouls-container" id="fouls-dom">
+          <span class="penalty-badge">PÉNALITÉ</span>
+          <div class="foul-pip"></div>
+          <div class="foul-pip"></div>
+          <div class="foul-pip"></div>
+          <div class="foul-pip"></div>
+          <div class="foul-pip"></div>
+        </div>
+      </div>
+      <img src="DOM.png" alt="Logo DOM" class="team-logo" onerror="this.style.opacity='0.2'">
+    </div>
+  </div>
+
+<script>
+  const defaultState = {
+    nameExt: 'EXT',
+    nameDom: 'DOM',
+    scoreExt: 0,
+    scoreDom: 0,
+    foulsExt: 0,
+    foulsDom: 0,
+    period: 'Q1',
+    timeRemaining: 600, // en secondes (10:00)
+    penaltyLimit: 5
+  };
+
+  function formatTime(totalSeconds) {
+    const mins = Math.floor(totalSeconds / 60);
+    const secs = totalSeconds % 60;
+    return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  }
+
+  function updateFoulsUI(containerId, foulsCount, limit, reverseOrder) {
+    const container = document.getElementById(containerId);
+    const pips = container.querySelectorAll('.foul-pip');
+    
+    if (foulsCount >= limit) {
+      container.classList.add('penalty');
+    } else {
+      container.classList.remove('penalty');
+    }
+
+    pips.forEach((pip, index) => {
+      // Pour l'équipe de droite, on remplit de droite à gauche pour la symétrie
+      const effectiveIndex = reverseOrder ? (pips.length - 1 - index) : index;
+      if (effectiveIndex < foulsCount) {
+        pip.classList.add('active');
+      } else {
+        pip.classList.remove('active');
+      }
+    });
+  }
+
+  function render() {
+    const raw = localStorage.getItem('basket_widget_state');
+    const state = raw ? { ...defaultState, ...JSON.parse(raw) } : defaultState;
+
+    document.getElementById('name-ext').textContent = state.nameExt;
+    document.getElementById('name-dom').textContent = state.nameDom;
+    document.getElementById('score-ext').textContent = state.scoreExt;
+    document.getElementById('score-dom').textContent = state.scoreDom;
+    document.getElementById('period-display').textContent = state.period;
+
+    const timerEl = document.getElementById('timer-display');
+    timerEl.textContent = formatTime(state.timeRemaining);
+    if (state.timeRemaining <= 60 && state.timeRemaining > 0) {
+      timerEl.classList.add('low-time');
+    } else {
+      timerEl.classList.remove('low-time');
+    }
+
+    updateFoulsUI('fouls-ext', state.foulsExt, state.penaltyLimit, false);
+    updateFoulsUI('fouls-dom', state.foulsDom, state.penaltyLimit, true);
+  }
+
+  // Écoute les mises à jour instantanées depuis controle.html
+  window.addEventListener('storage', render);
+  const channel = new BroadcastChannel('basket_sync');
+  channel.onmessage = render;
+
+  // Premier affichage
+  render();
+</script>
+</body>
+</html>
