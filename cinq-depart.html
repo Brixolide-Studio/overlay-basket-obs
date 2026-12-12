@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Overlay 5 de départ - OBS</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    user-select: none;
+  }
+
+  body {
+    background-color: transparent;
+    overflow: hidden;
+    width: 100vw;
+    height: 100vh;
+    position: relative;
+  }
+
+  /* Conteneur aligné au niveau de la carte centrale AVANT MATCH */
+  .side-five-stage {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Espace réservé au centre pour la carte AVANT MATCH (~820px de large) */
+  .side-five-layout {
+    width: 100%;
+    max-width: 1840px;
+    padding: 0 28px;
+    display: grid;
+    grid-template-columns: 1fr 820px 1fr;
+    align-items: center;
+    gap: 20px;
+  }
+
+  .center-spacer {
+    height: 1px;
+  }
+
+  .side-card {
+    background: linear-gradient(180deg, #1a2130 0%, #0b0e14 100%);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 16px;
+    padding: 18px 20px;
+    box-shadow: 0 20px 55px rgba(0, 0, 0, 0.82);
+    color: #ffffff;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    opacity: 0;
+    visibility: hidden;
+    will-change: transform, opacity;
+  }
+
+  .side-card.left-card {
+    transform: translateX(-110px) scale(0.95);
+  }
+
+  .side-card.right-card {
+    transform: translateX(110px) scale(0.95);
+  }
+
+  /* Animations d'apparition */
+  .side-five-stage.is-entering .side-card {
+    visibility: visible;
+  }
+
+  .side-five-stage.is-entering .side-card.left-card {
+    animation: slideInLeft 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+
+  .side-five-stage.is-entering .side-card.right-card {
+    animation: slideInRight 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+
+  /* État visible stable */
+  .side-five-stage.is-open .side-card {
+    visibility: visible;
+    opacity: 1;
+  }
+
+  .side-five-stage.is-open .side-card.left-card {
+    transform: translateX(0) scale(1);
+  }
+
+  .side-five-stage.is-open .side-card.right-card {
+    transform: translateX(0) scale(1);
+  }
+
+  /* Animations de disparition */
+  .side-five-stage.is-closing .side-card {
+    visibility: visible;
+  }
+
+  .side-five-stage.is-closing .side-card.left-card {
+    animation: slideOutLeft 0.42s cubic-bezier(0.4, 0, 0.8, 0.4) forwards;
+  }
+
+  .side-five-stage.is-closing .side-card.right-card {
+    animation: slideOutRight 0.42s cubic-bezier(0.4, 0, 0.8, 0.4) forwards;
+  }
+
+  @keyframes slideInLeft {
+    0% {
+      opacity: 0;
+      transform: translateX(-120px) scale(0.94);
+    }
+    70% {
+      opacity: 1;
+      transform: translateX(8px) scale(1.01);
+    }
+    100% {
+      opacity: 1;
+      transform: translateX(0) scale(1);
+    }
+  }
+
+  @keyframes slideInRight {
+    0% {
+      opacity: 0;
+      transform: translateX(120px) scale(0.94);
+    }
+    70% {
+      opacity: 1;
+      transform: translateX(-8px) scale(1.01);
+    }
+    100% {
+      opacity: 1;
+      transform: translateX(0) scale(1);
+    }
+  }
+
+  @keyframes slideOutLeft {
+    0% {
+      opacity: 1;
+      transform: translateX(0) scale(1);
+    }
+    100% {
+      opacity: 0;
+      transform: translateX(-110px) scale(0.95);
+    }
+  }
+
+  @keyframes slideOutRight {
+    0% {
+      opacity: 1;
+      transform: translateX(0) scale(1);
+    }
+    100% {
+      opacity: 0;
+      transform: translateX(110px) scale(0.95);
+    }
+  }
+
+  @keyframes rowPop {
+    0% {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    100% {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .side-five-stage.is-entering .player-row {
+    animation: rowPop 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .side-five-stage.is-entering .player-row:nth-child(1) { animation-delay: 0.08s; }
+  .side-five-stage.is-entering .player-row:nth-child(2) { animation-delay: 0.13s; }
+  .side-five-stage.is-entering .player-row:nth-child(3) { animation-delay: 0.18s; }
+  .side-five-stage.is-entering .player-row:nth-child(4) { animation-delay: 0.23s; }
+  .side-five-stage.is-entering .player-row:nth-child(5) { animation-delay: 0.28s; }
+
+  .comp-header {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  }
+
+  .comp-label {
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 2.5px;
+    text-transform: uppercase;
+    color: #38bdf8;
+  }
+
+  .right-card .comp-label {
+    color: #facc15;
+    text-align: right;
+  }
+
+  .team-title-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .right-card .team-title-row {
+    flex-direction: row-reverse;
+    text-align: right;
+  }
+
+  .team-logo {
+    width: 42px;
+    height: 42px;
+    object-fit: contain;
+    background: rgba(255, 255, 255, 0.06);
+    border-radius: 8px;
+    padding: 4px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    flex-shrink: 0;
+  }
+
+  .team-name {
+    font-size: 20px;
+    font-weight: 900;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .players-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .player-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    border-radius: 9px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    min-height: 40px;
+  }
+
+  .right-card .player-row {
+    flex-direction: row-reverse;
+    text-align: right;
+  }
+
+  .player-num {
+    min-width: 38px;
+    height: 24px;
+    padding: 0 6px;
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 900;
+    background: rgba(56, 189, 248, 0.16);
+    color: #7dd3fc;
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    flex-shrink: 0;
+  }
+
+  .right-card .player-num {
+    background: rgba(250, 204, 21, 0.16);
+    color: #fde047;
+    border-color: rgba(250, 204, 21, 0.35);
+  }
+
+  .player-name {
+    font-size: 15px;
+    font-weight: 800;
+    color: #f8fafc;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .player-name.empty {
+    color: rgba(148, 163, 184, 0.45);
+    font-style: italic;
+    font-weight: 600;
+  }
+</style>
+</head>
+<body>
+  <div id="side-five-stage" class="side-five-stage">
+    <div class="side-five-layout">
+      <!-- GAUCHE -->
+      <div class="side-card left-card">
+        <div class="comp-header">
+          <div class="comp-label">COMPOSITION</div>
+          <div class="team-title-row">
+            <img id="logo-ext" class="team-logo" alt="Logo EXT">
+            <div id="name-ext" class="team-name">EXT</div>
+          </div>
+        </div>
+        <div id="list-ext" class="players-stack"></div>
+      </div>
+
+      <!-- ESPACE CENTRAL POUR LA CARTE AVANT MATCH -->
+      <div class="center-spacer"></div>
+
+      <!-- DROITE -->
+      <div class="side-card right-card">
+        <div class="comp-header">
+          <div class="comp-label">COMPOSITION</div>
+          <div class="team-title-row">
+            <img id="logo-dom" class="team-logo" alt="Logo DOM">
+            <div id="name-dom" class="team-name">DOM</div>
+          </div>
+        </div>
+        <div id="list-dom" class="players-stack"></div>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const FIVE_URL = 'https://overlay-basket-obs-default-rtdb.europe-west1.firebasedatabase.app/cinq_depart.json';
+
+  const FALLBACK_LOGO = 'data:image/svg+xml;utf8,' + encodeURIComponent(`
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+      <rect width="64" height="64" rx="12" fill="#1e293b"/>
+      <path d="M32 10 L50 17 V32 C50 44.5 42.3 52.8 32 56 C21.7 52.8 14 44.5 14 32 V17 Z" fill="#334155" stroke="#94a3b8" stroke-width="2.5"/>
+      <circle cx="32" cy="33" r="8" fill="none" stroke="#38bdf8" stroke-width="2.5"/>
+    </svg>
+  `);
+
+  function makeEmptyPlayers() {
+    return Array.from({ length: 5 }, () => ({ num: '', name: '' }));
+  }
+
+  let state = {
+    visible: false,
+    nameExt: 'EXT',
+    nameDom: 'DOM',
+    logoExt: null,
+    logoDom: null,
+    playersExt: makeEmptyPlayers(),
+    playersDom: makeEmptyPlayers()
+  };
+
+  let currentVisible = null;
+  let enterTimer = null;
+  let closeTimer = null;
+
+  function applyLogo(imgEl, customDataUrl, defaultFileName) {
+    imgEl.onerror = null;
+    if (customDataUrl) {
+      imgEl.src = customDataUrl;
+      imgEl.onerror = () => {
+        imgEl.onerror = null;
+        imgEl.src = FALLBACK_LOGO;
+      };
+      return;
+    }
+    imgEl.src = defaultFileName;
+    imgEl.onerror = () => {
+      imgEl.onerror = null;
+      imgEl.src = FALLBACK_LOGO;
+    };
+  }
+
+  function renderPlayers(containerId, players) {
+    const container = document.getElementById(containerId);
+    container.innerHTML = '';
+
+    for (let i = 0; i < 5; i++) {
+      const p = players[i] || { num: '', name: '' };
+      const cleanNum = (p.num || '').trim();
+      const cleanName = (p.name || '').trim();
+
+      const row = document.createElement('div');
+      row.className = 'player-row';
+
+      const numEl = document.createElement('span');
+      numEl.className = 'player-num';
+      numEl.textContent = cleanNum ? (cleanNum.startsWith('#') ? cleanNum : `#${cleanNum}`) : `#${i + 1}`;
+
+      const nameEl = document.createElement('span');
+      if (cleanName) {
+        nameEl.className = 'player-name';
+        nameEl.textContent = cleanName;
+      } else {
+        nameEl.className = 'player-name empty';
+        nameEl.textContent = 'Joueur non renseigné';
+      }
+
+      row.appendChild(numEl);
+      row.appendChild(nameEl);
+      container.appendChild(row);
+    }
+  }
+
+  function applyVisibilityAnimation(nextVisible, immediate = false) {
+    const stage = document.getElementById('side-five-stage');
+    clearTimeout(enterTimer);
+    clearTimeout(closeTimer);
+
+    if (immediate) {
+      stage.classList.remove('is-entering', 'is-closing', 'is-open');
+      if (nextVisible) {
+        stage.classList.add('is-open');
+      }
+      return;
+    }
+
+    if (nextVisible) {
+      stage.classList.remove('is-closing', 'is-open', 'is-entering');
+      void stage.offsetWidth;
+      stage.classList.add('is-entering');
+      enterTimer = setTimeout(() => {
+        stage.classList.remove('is-entering');
+        stage.classList.add('is-open');
+      }, 560);
+    } else {
+      stage.classList.remove('is-entering', 'is-open', 'is-closing');
+      void stage.offsetWidth;
+      stage.classList.add('is-closing');
+      closeTimer = setTimeout(() => {
+        stage.classList.remove('is-closing');
+      }, 440);
+    }
+  }
+
+  function render(data) {
+    if (data && typeof data === 'object') {
+      state = {
+        ...state,
+        ...data,
+        playersExt: Array.isArray(data.playersExt) && data.playersExt.length === 5 ? data.playersExt : makeEmptyPlayers(),
+        playersDom: Array.isArray(data.playersDom) && data.playersDom.length === 5 ? data.playersDom : makeEmptyPlayers()
+      };
+    }
+
+    document.getElementById('name-ext').textContent = state.nameExt || 'EXT';
+    document.getElementById('name-dom').textContent = state.nameDom || 'DOM';
+
+    applyLogo(document.getElementById('logo-ext'), state.logoExt, 'EXT.png');
+    applyLogo(document.getElementById('logo-dom'), state.logoDom, 'DOM.png');
+
+    renderPlayers('list-ext', state.playersExt);
+    renderPlayers('list-dom', state.playersDom);
+
+    const nextVisible = Boolean(state.visible);
+    if (currentVisible === null) {
+      currentVisible = nextVisible;
+      applyVisibilityAnimation(nextVisible, true);
+    } else if (nextVisible !== currentVisible) {
+      currentVisible = nextVisible;
+      applyVisibilityAnimation(nextVisible, false);
+    }
+  }
+
+  render(state);
+
+  function startStream() {
+    const es = new EventSource(FIVE_URL);
+
+    es.addEventListener('put', (event) => {
+      try {
+        const payload = JSON.parse(event.data);
+        if (payload.path === '/') {
+          render(payload.data || {});
+        } else if (payload.path && payload.path.startsWith('/')) {
+          const key = payload.path.slice(1);
+          render({ ...state, [key]: payload.data });
+        }
+      } catch (e) {}
+    });
+
+    es.addEventListener('patch', (event) => {
+      try {
+        const payload = JSON.parse(event.data);
+        if (payload.path === '/' && payload.data) {
+          render({ ...state, ...payload.data });
+        }
+      } catch (e) {}
+    });
+
+    es.onerror = () => {
+      es.close();
+      setTimeout(startStream, 2000);
+    };
+  }
+
+  startStream();
+</script>
+</body>
+</html>
