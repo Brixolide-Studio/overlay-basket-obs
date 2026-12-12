@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Régie Basket - Contrôle 5 de départ</title>
+<style>
+  * {
+    box-sizing: border-box;
+    font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+  }
+
+  body {
+    background-color: #111827;
+    color: #f3f4f6;
+    margin: 0;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .topbar {
+    width: 100%;
+    max-width: 1120px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+  }
+
+  h1 {
+    font-size: 20px;
+    margin: 0;
+    color: #facc15;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  .nav-btn {
+    background-color: #1f2937;
+    color: #38bdf8;
+    border: 1px solid #374151;
+    border-radius: 8px;
+    padding: 9px 14px;
+    font-size: 13px;
+    font-weight: 800;
+    text-decoration: none;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+  }
+
+  .nav-btn:hover {
+    background-color: #273549;
+    border-color: #38bdf8;
+  }
+
+  .sync-status {
+    font-size: 12px;
+    color: #9ca3af;
+    margin-bottom: 18px;
+  }
+
+  .action-bar {
+    width: 100%;
+    max-width: 1120px;
+    background-color: #1f2937;
+    border: 1px solid #374151;
+    border-radius: 12px;
+    padding: 16px 20px;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .btn-group {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  button {
+    padding: 11px 16px;
+    border: none;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+    color: #ffffff;
+    transition: transform 0.05s ease, opacity 0.15s ease;
+  }
+
+  button:active {
+    transform: scale(0.97);
+  }
+
+  button:hover {
+    opacity: 0.92;
+  }
+
+  .btn-show {
+    background-color: #16a34a;
+  }
+
+  .btn-hide {
+    background-color: #dc2626;
+  }
+
+  .btn-sync-match {
+    background-color: #0284c7;
+  }
+
+  .btn-clear {
+    background-color: #374151;
+    color: #e5e7eb;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    width: 100%;
+    max-width: 1120px;
+  }
+
+  @media (max-width: 820px) {
+    .grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .card {
+    background-color: #1f2937;
+    border: 1px solid #374151;
+    border-radius: 12px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #374151;
+    padding-bottom: 10px;
+    font-weight: 800;
+    color: #e5e7eb;
+    font-size: 14px;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+  }
+
+  .team-header-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .team-mini-logo {
+    width: 34px;
+    height: 34px;
+    object-fit: contain;
+    background: #111827;
+    border-radius: 6px;
+    padding: 2px;
+    border: 1px solid #374151;
+  }
+
+  label {
+    font-size: 12px;
+    color: #9ca3af;
+    display: block;
+    margin-bottom: 4px;
+  }
+
+  input[type="text"] {
+    width: 100%;
+    padding: 9px 11px;
+    border-radius: 7px;
+    border: 1px solid #4b5563;
+    background-color: #111827;
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .player-row {
+    display: grid;
+    grid-template-columns: 76px 1fr;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .player-num {
+    text-align: center;
+    font-weight: 900;
+    color: #facc15;
+  }
+
+  .status-pill {
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+  }
+
+  .status-pill.is-on {
+    background: rgba(34, 197, 94, 0.18);
+    color: #4ade80;
+    border: 1px solid rgba(34, 197, 94, 0.45);
+  }
+
+  .status-pill.is-off {
+    background: rgba(156, 163, 175, 0.16);
+    color: #9ca3af;
+    border: 1px solid rgba(156, 163, 175, 0.35);
+  }
+</style>
+</head>
+<body>
+
+  <div class="topbar">
+    <h1>Contrôle — 5 de départ</h1>
+    <a href="hub.html" class="nav-btn">⬅ Retour au Hub / Score</a>
+  </div>
+
+  <div class="sync-status" id="sync-status">Firebase : prêt</div>
+
+  <div class="action-bar">
+    <div style="display:flex; align-items:center; gap:12px;">
+      <span style="font-size:13px; color:#9ca3af; font-weight:700;">État sur l'overlay :</span>
+      <span id="five-state-pill" class="status-pill is-off">Masqué</span>
+    </div>
+
+    <div class="btn-group">
+      <button class="btn-show" onclick="setVisible(true)">▶ Afficher le 5</button>
+      <button class="btn-hide" onclick="setVisible(false)">■ Masquer le 5</button>
+      <button class="btn-sync-match" onclick="syncMatchInfo(true)">↻ Récupérer équipes du match</button>
+      <button class="btn-clear" onclick="clearPlayers()">Vider les joueurs</button>
+    </div>
+  </div>
+
+  <div class="grid">
+    <!-- EXTÉRIEUR -->
+    <div class="card">
+      <div class="card-header">
+        <div class="team-header-left">
+          <img id="prev-logo-ext" class="team-mini-logo" alt="Logo EXT">
+          <span>Cinq EXT</span>
+        </div>
+        <span style="font-size:11px; color:#38bdf8;">GAUCHE</span>
+      </div>
+
+      <div>
+        <label>Nom équipe extérieure</label>
+        <input type="text" id="name-ext" value="EXT" oninput="updateTeamName('ext', this.value)">
+      </div>
+
+      <div id="players-ext-list" style="display:flex; flex-direction:column; gap:10px;"></div>
+    </div>
+
+    <!-- DOMICILE -->
+    <div class="card">
+      <div class="card-header">
+        <div class="team-header-left">
+          <img id="prev-logo-dom" class="team-mini-logo" alt="Logo DOM">
+          <span>Cinq DOM</span>
+        </div>
+        <span style="font-size:11px; color:#facc15;">DROITE</span>
+      </div>
+
+      <div>
+        <label>Nom équipe domicile</label>
+        <input type="text" id="name-dom" value="DOM" oninput="updateTeamName('dom', this.value)">
+      </div>
+
+      <div id="players-dom-list" style="display:flex; flex-direction:column; gap:10px;"></div>
+    </div>
+  </div>
+
+<script>
+  const FIVE_URL = 'https://overlay-basket-obs-default-rtdb.europe-west1.firebasedatabase.app/cinq_depart.json';
+  const MATCH_URL = 'https://overlay-basket-obs-default-rtdb.europe-west1.firebasedatabase.app/match_basket.json';
+
+  const FALLBACK_LOGO = 'data:image/svg+xml;utf8,' + encodeURIComponent(`
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+      <rect width="64" height="64" rx="12" fill="#1e293b"/>
+      <path d="M32 10 L50 17 V32 C50 44.5 42.3 52.8 32 56 C21.7 52.8 14 44.5 14 32 V17 Z" fill="#334155" stroke="#94a3b8" stroke-width="2.5"/>
+      <circle cx="32" cy="33" r="8" fill="none" stroke="#38bdf8" stroke-width="2.5"/>
+    </svg>
+  `);
+
+  function makeEmptyPlayers() {
+    return Array.from({ length: 5 }, () => ({ num: '', name: '' }));
+  }
+
+  let fiveState = {
+    visible: false,
+    nameExt: 'EXT',
+    nameDom: 'DOM',
+    logoExt: null,
+    logoDom: null,
+    playersExt: makeEmptyPlayers(),
+    playersDom: makeEmptyPlayers()
+  };
+
+  let saveTimer = null;
+
+  function setStatus(text, isError = false) {
+    const el = document.getElementById('sync-status');
+    el.textContent = text;
+    el.style.color = isError ? '#f87171' : '#34d399';
+  }
+
+  function applyLogoPreview(imgEl, customDataUrl, defaultFileName) {
+    imgEl.onerror = null;
+    if (customDataUrl) {
+      imgEl.src = customDataUrl;
+      imgEl.onerror = () => {
+        imgEl.onerror = null;
+        imgEl.src = FALLBACK_LOGO;
+      };
+      return;
+    }
+    imgEl.src = defaultFileName;
+    imgEl.onerror = () => {
+      imgEl.onerror = null;
+      imgEl.src = FALLBACK_LOGO;
+    };
+  }
+
+  function buildPlayerRows(containerId, teamKey) {
+    const container = document.getElementById(containerId);
+    container.innerHTML = '';
+    const list = teamKey === 'ext' ? fiveState.playersExt : fiveState.playersDom;
+
+    for (let i = 0; i < 5; i++) {
+      const row = document.createElement('div');
+      row.className = 'player-row';
+
+      const numInput = document.createElement('input');
+      numInput.type = 'text';
+      numInput.className = 'player-num';
+      numInput.placeholder = `#${i + 1}`;
+      numInput.maxLength = 3;
+      numInput.value = list[i]?.num || '';
+      numInput.oninput = (e) => {
+        list[i].num = e.target.value.trim();
+        schedulePush();
+      };
+
+      const nameInput = document.createElement('input');
+      nameInput.type = 'text';
+      nameInput.placeholder = `Joueur ${i + 1} (Nom / Prénom)`;
+      nameInput.value = list[i]?.name || '';
+      nameInput.oninput = (e) => {
+        list[i].name = e.target.value;
+        schedulePush();
+      };
+
+      row.appendChild(numInput);
+      row.appendChild(nameInput);
+      container.appendChild(row);
+    }
+  }
+
+  function updateUI() {
+    document.getElementById('name-ext').value = fiveState.nameExt || 'EXT';
+    document.getElementById('name-dom').value = fiveState.nameDom || 'DOM';
+
+    applyLogoPreview(document.getElementById('prev-logo-ext'), fiveState.logoExt, 'EXT.png');
+    applyLogoPreview(document.getElementById('prev-logo-dom'), fiveState.logoDom, 'DOM.png');
+
+    const pill = document.getElementById('five-state-pill');
+    if (fiveState.visible) {
+      pill.textContent = 'Affiché sur OBS';
+      pill.className = 'status-pill is-on';
+    } else {
+      pill.textContent = 'Masqué';
+      pill.className = 'status-pill is-off';
+    }
+  }
+
+  async function pushFiveToFirebase() {
+    try {
+      localStorage.setItem('basket_five_state', JSON.stringify(fiveState));
+    } catch (e) {}
+
+    try {
+      const res = await fetch(FIVE_URL, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(fiveState)
+      });
+      if (!res.ok) {
+        setStatus('Firebase : erreur écriture (' + res.status + ')', true);
+      } else {
+        setStatus('Firebase : 5 de départ synchronisé');
+      }
+    } catch (e) {
+      setStatus('Firebase : hors ligne / erreur réseau', true);
+    }
+  }
+
+  function schedulePush() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      pushFiveToFirebase();
+    }, 120);
+  }
+
+  function updateTeamName(team, val) {
+    if (team === 'ext') fiveState.nameExt = val || 'EXT';
+    if (team === 'dom') fiveState.nameDom = val || 'DOM';
+    schedulePush();
+  }
+
+  function setVisible(val) {
+    fiveState.visible = Boolean(val);
+    updateUI();
+    pushFiveToFirebase();
+  }
+
+  function clearPlayers() {
+    fiveState.playersExt = makeEmptyPlayers();
+    fiveState.playersDom = makeEmptyPlayers();
+    buildPlayerRows('players-ext-list', 'ext');
+    buildPlayerRows('players-dom-list', 'dom');
+    pushFiveToFirebase();
+  }
+
+  async function syncMatchInfo(showFeedback = false) {
+    try {
+      const res = await fetch(MATCH_URL);
+      if (res.ok) {
+        const m = await res.json();
+        if (m && typeof m === 'object') {
+          fiveState.nameExt = m.nameExt || fiveState.nameExt || 'EXT';
+          fiveState.nameDom = m.nameDom || fiveState.nameDom || 'DOM';
+          fiveState.logoExt = m.logoExt || null;
+          fiveState.logoDom = m.logoDom || null;
+          updateUI();
+          await pushFiveToFirebase();
+          if (showFeedback) setStatus('Équipes et logos synchronisés depuis le match');
+        }
+      }
+    } catch (e) {
+      if (showFeedback) setStatus('Impossible de lire les infos du match', true);
+    }
+  }
+
+  async function init() {
+    try {
+      const res = await fetch(FIVE_URL);
+      if (res.ok) {
+        const remote = await res.json();
+        if (remote && typeof remote === 'object') {
+          fiveState = {
+            ...fiveState,
+            ...remote,
+            playersExt: Array.isArray(remote.playersExt) && remote.playersExt.length === 5 ? remote.playersExt : makeEmptyPlayers(),
+            playersDom: Array.isArray(remote.playersDom) && remote.playersDom.length === 5 ? remote.playersDom : makeEmptyPlayers()
+          };
+        }
+      }
+    } catch (e) {}
+
+    buildPlayerRows('players-ext-list', 'ext');
+    buildPlayerRows('players-dom-list', 'dom');
+    updateUI();
+    await syncMatchInfo(false);
+  }
+
+  init();
+</script>
+</body>
+</html>
