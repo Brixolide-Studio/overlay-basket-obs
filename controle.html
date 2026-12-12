@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Régie Basket - Contrôle OBS</title>
+<style>
+  * {
+    box-sizing: border-box;
+    font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+  }
+
+  body {
+    background-color: #111827;
+    color: #f3f4f6;
+    margin: 0;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  h1 {
+    font-size: 20px;
+    margin-bottom: 8px;
+    color: #38bdf8;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  .sync-status {
+    font-size: 12px;
+    color: #9ca3af;
+    margin-bottom: 18px;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 350px 1fr;
+    gap: 20px;
+    width: 100%;
+    max-width: 1200px;
+  }
+
+  .card {
+    background-color: #1f2937;
+    border: 1px solid #374151;
+    border-radius: 12px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #374151;
+    padding-bottom: 10px;
+    font-weight: bold;
+    color: #9ca3af;
+    font-size: 13px;
+    text-transform: uppercase;
+  }
+
+  label {
+    font-size: 12px;
+    color: #9ca3af;
+    display: block;
+    margin-bottom: 4px;
+  }
+
+  input[type="text"], input[type="number"], select {
+    width: 100%;
+    padding: 10px;
+    border-radius: 6px;
+    border: 1px solid #4b5563;
+    background-color: #111827;
+    color: white;
+    font-size: 16px;
+    font-weight: bold;
+  }
+
+  input[type="file"] {
+    width: 100%;
+    font-size: 12px;
+    color: #d1d5db;
+    background: #111827;
+    padding: 8px;
+    border-radius: 6px;
+    border: 1px dashed #4b5563;
+  }
+
+  .logo-manager {
+    background: #111827;
+    padding: 12px;
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .logo-preview-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .logo-preview {
+    width: 44px;
+    height: 44px;
+    object-fit: contain;
+    background: #1f2937;
+    border-radius: 6px;
+    padding: 3px;
+    border: 1px solid #374151;
+  }
+
+  .big-display {
+    font-size: 52px;
+    font-weight: 900;
+    text-align: center;
+    background: #111827;
+    padding: 10px;
+    border-radius: 8px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .btn-row {
+    display: flex;
+    gap: 8px;
+  }
+
+  .mode-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .btn-mode-full {
+    grid-column: 1 / -1;
+  }
+
+  button {
+    flex: 1;
+    padding: 12px 8px;
+    border: none;
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: transform 0.05s, opacity 0.15s, box-shadow 0.15s;
+    color: white;
+  }
+
+  button:active {
+    transform: scale(0.97);
+  }
+
+  .btn-score { background-color: #2563eb; }
+  .btn-score:hover { background-color: #1d4ed8; }
+
+  .btn-score-three { background-color: #ca8a04; color: #111827; }
+  .btn-score-three:hover { background-color: #eab308; }
+
+  .btn-sub { background-color: #4b5563; }
+  .btn-sub:hover { background-color: #374151; }
+
+  .btn-foul-add { background-color: #d97706; }
+  .btn-foul-add:hover { background-color: #b45309; }
+
+  .btn-play { background-color: #16a34a; font-size: 18px; padding: 15px; }
+  .btn-pause { background-color: #dc2626; font-size: 18px; padding: 15px; }
+
+  .btn-next-period { background-color: #0284c7; font-size: 14px; padding: 10px; }
+  .btn-next-period:hover { background-color: #0369a1; }
+
+  .btn-mode {
+    background-color: #374151;
+    font-size: 12px;
+    padding: 10px 8px;
+    border: 1px solid transparent;
+  }
+  .btn-mode:hover { background-color: #4b5563; }
+  .btn-mode.active-mode {
+    background-color: #0284c7;
+    border-color: #7dd3fc;
+    box-shadow: 0 0 10px rgba(56, 189, 248, 0.35);
+  }
+  .btn-mode.active-prematch {
+    background-color: #15803d;
+    border-color: #86efac;
+    box-shadow: 0 0 10px rgba(34, 197, 94, 0.35);
+  }
+  .btn-mode.active-timeout {
+    background-color: #d97706;
+    border-color: #fcd34d;
+    box-shadow: 0 0 10px rgba(245, 158, 11, 0.35);
+  }
+  .btn-mode.active-between {
+    background-color: #7e22ce;
+    border-color: #d8b4fe;
+    box-shadow: 0 0 10px rgba(168, 85, 247, 0.35);
+  }
+  .btn-mode.active-final {
+    background-color: #b91c1c;
+    border-color: #fca5a5;
+    box-shadow: 0 0 10px rgba(239, 68, 68, 0.4);
+  }
+
+  .btn-reset { background-color: #374151; font-size: 13px; padding: 8px; }
+  .btn-reset:hover { background-color: #4b5563; }
+
+  .foul-box {
+    background: #111827;
+    padding: 12px;
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .foul-status {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 18px;
+    font-weight: bold;
+  }
+
+  .penalty-alert {
+    color: #ef4444;
+    font-size: 13px;
+    font-weight: 900;
+  }
+
+  .manual-time {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .manual-time input {
+    text-align: center;
+    padding: 8px;
+  }
+</style>
+</head>
+<body>
+
+  <h1>Régie Match Basket (OBS)</h1>
+  <div class="sync-status" id="sync-status">Firebase : prêt</div>
+
+  <div class="grid">
+    <!-- COLONNE GAUCHE : EXTÉRIEUR -->
+    <div class="card">
+      <div class="card-header">
+        <span>Équipe Gauche (EXT)</span>
+      </div>
+
+      <div>
+        <label>Nom affiché</label>
+        <input type="text" id="input-name-ext" value="EXT" oninput="updateName('ext', this.value)">
+      </div>
+
+      <div class="logo-manager">
+        <label>Logo du club (ou image par défaut si absent)</label>
+        <div class="logo-preview-row">
+          <img id="prev-logo-ext" class="logo-preview" alt="Aperçu logo EXT">
+          <button type="button" class="btn-reset" onclick="resetLogo('ext')">Logo par défaut</button>
+        </div>
+        <input type="file" id="file-logo-ext" accept="image/*" onchange="handleLogoUpload('ext', this)">
+      </div>
+
+      <div class="big-display" id="ctrl-score-ext">0</div>
+
+      <div class="btn-row">
+        <button class="btn-score" onclick="changeScore('ext', 1)">+1</button>
+        <button class="btn-score" onclick="changeScore('ext', 2)">+2</button>
+        <button class="btn-score-three" onclick="changeScore('ext', 3)">+3</button>
+        <button class="btn-sub" onclick="changeScore('ext', -1)">-1</button>
+      </div>
+
+      <div class="foul-box">
+        <div class="foul-status">
+          <span>Fautes : <span id="ctrl-fouls-ext">0</span> / 5</span>
+          <span class="penalty-alert" id="ctrl-pen-ext" style="display:none;">PÉNALITÉ</span>
+        </div>
+        <div class="btn-row">
+          <button class="btn-foul-add" onclick="changeFouls('ext', 1)">+1 Faute</button>
+          <button class="btn-sub" onclick="changeFouls('ext', -1)">-1 Faute</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- COLONNE CENTRALE : CHRONO, PÉRIODE & ÉCRANS -->
+    <div class="card">
+      <div class="card-header">
+        <span>Chronomètre & Affichage</span>
+      </div>
+
+      <div>
+        <label>Écran affiché sur l'overlay</label>
+        <div class="mode-grid">
+          <button id="btn-mode-normal" class="btn-mode btn-mode-full active-mode" onclick="setOverlayMode('normal')">Score (Haut)</button>
+          <button id="btn-mode-prematch" class="btn-mode" onclick="setOverlayMode('prematch')">Avant match</button>
+          <button id="btn-mode-timeout" class="btn-mode" onclick="setOverlayMode('timeout')">Temps mort</button>
+          <button id="btn-mode-halftime" class="btn-mode" onclick="setOverlayMode('halftime')">Mi-temps</button>
+          <button id="btn-mode-between" class="btn-mode" onclick="setOverlayMode('between')">Entre-QT</button>
+          <button id="btn-mode-final" class="btn-mode btn-mode-full" onclick="setOverlayMode('final')">Fin de match</button>
+        </div>
+      </div>
+
+      <div>
+        <label>Période</label>
+        <select id="select-period" onchange="changePeriod(this.value)">
+          <option value="AVANT MATCH">AVANT MATCH</option>
+          <option value="Q1">Q1 (1er Quart-temps)</option>
+          <option value="Q2">Q2 (2e Quart-temps)</option>
+          <option value="MT">MT (Mi-temps)</option>
+          <option value="Q3">Q3 (3e Quart-temps)</option>
+          <option value="Q4">Q4 (4e Quart-temps)</option>
+          <option value="OT">OT (Prolongation)</option>
+        </select>
+        <div class="btn-row" style="margin-top: 8px;">
+          <button class="btn-next-period" onclick="nextPeriod()">Période suivante ➔</button>
+        </div>
+      </div>
+
+      <div class="big-display" id="ctrl-timer">10:00</div>
+
+      <button id="btn-toggle-timer" class="btn-play" onclick="toggleTimer()">▶ DÉMARRER (Espace)</button>
+
+      <div>
+        <label>Durées rapides</label>
+        <div class="btn-row">
+          <button class="btn-reset" onclick="applyPresetSeconds(600)">10:00</button>
+          <button class="btn-reset" onclick="applyPresetSeconds(480)">08:00</button>
+          <button class="btn-reset" onclick="applyPresetSeconds(300)">05:00</button>
+          <button class="btn-reset" onclick="applyPresetSeconds(120)">02:00</button>
+        </div>
+      </div>
+
+      <div>
+        <label>Correction rapide du temps</label>
+        <div class="btn-row">
+          <button class="btn-sub" onclick="adjustTime(-10)">-10s</button>
+          <button class="btn-sub" onclick="adjustTime(-1)">-1s</button>
+          <button class="btn-sub" onclick="adjustTime(1)">+1s</button>
+          <button class="btn-sub" onclick="adjustTime(10)">+10s</button>
+        </div>
+      </div>
+
+      <div>
+        <label>Régler un temps exact (Min : Sec)</label>
+        <div class="manual-time">
+          <input type="number" id="set-min" min="0" max="99" value="10">
+          <span>:</span>
+          <input type="number" id="set-sec" min="0" max="59" value="0">
+          <button class="btn-score" style="flex: 1.5; padding: 9px;" onclick="setExactTime()">Appliquer</button>
+        </div>
+      </div>
+
+      <hr style="border-color: #374151; width: 100%; margin: 4px 0;">
+
+      <button class="btn-reset" onclick="resetQuarterFouls()">Réinitialiser les fautes (Nouveau QT)</button>
+      <button class="btn-reset" style="color: #fca5a5;" onclick="resetAll()">Tout remettre à zéro (Nouveau Match)</button>
+    </div>
+
+    <!-- COLONNE DROITE : DOMICILE -->
+    <div class="card">
+      <div class="card-header">
+        <span>Équipe Droite (DOM)</span>
+      </div>
+
+      <div>
+        <label>Nom affiché</label>
+        <input type="text" id="input-name-dom" value="DOM" oninput="updateName('dom', this.value)">
+      </div>
+
+      <div class="logo-manager">
+        <label>Logo du club (ou image par défaut si absent)</label>
+        <div class="logo-preview-row">
+          <img id="prev-logo-dom" class="logo-preview" alt="Aperçu logo DOM">
+          <button type="button" class="btn-reset" onclick="resetLogo('dom')">Logo par défaut</button>
+        </div>
+        <input type="file" id="file-logo-dom" accept="image/*" onchange="handleLogoUpload('dom', this)">
+      </div>
+
+      <div class="big-display" id="ctrl-score-dom">0</div>
+
+      <div class="btn-row">
+        <button class="btn-score" onclick="changeScore('dom', 1)">+1</button>
+        <button class="btn-score" onclick="changeScore('dom', 2)">+2</button>
+        <button class="btn-score-three" onclick="changeScore('dom', 3)">+3</button>
+        <button class="btn-sub" onclick="changeScore('dom', -1)">-1</button>
+      </div>
+
+      <div class="foul-box">
+        <div class="foul-status">
+          <span>Fautes : <span id="ctrl-fouls-dom">0</span> / 5</span>
+          <span class="penalty-alert" id="ctrl-pen-dom" style="display:none;">PÉNALITÉ</span>
+        </div>
+        <div class="btn-row">
+          <button class="btn-foul-add" onclick="changeFouls('dom', 1)">+1 Faute</button>
+          <button class="btn-sub" onclick="changeFouls('dom', -1)">-1 Faute</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const DB_URL = 'https://overlay-basket-obs-default-rtdb.europe-west1.firebasedatabase.app/match_basket.json';
+
+  const PERIOD_ORDER = ['AVANT MATCH', 'Q1', 'Q2', 'MT', 'Q3', 'Q4', 'OT'];
+
+  const FALLBACK_LOGO = 'data:image/svg+xml;utf8,' + encodeURIComponent(`
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+      <rect width="64" height="64" rx="12" fill="#1e293b"/>
+      <path d="M32 10 L50 17 V32 C50 44.5 42.3 52.8 32 56 C21.7 52.8 14 44.5 14 32 V17 Z" fill="#334155" stroke="#94a3b8" stroke-width="2.5"/>
+      <circle cx="32" cy="33" r="8" fill="none" stroke="#38bdf8" stroke-width="2.5"/>
+    </svg>
+  `);
+
+  let timerInterval = null;
+  let isRunning = false;
+  let nameDebounce = null;
+
+  let state = {
+    nameExt: 'EXT',
+    nameDom: 'DOM',
+    logoExt: null,
+    logoDom: null,
+    scoreExt: 0,
+    scoreDom: 0,
+    foulsExt: 0,
+    foulsDom: 0,
+    period: 'AVANT MATCH',
+    timeRemaining: 600,
+    timerRunning: false,
+    penaltyLimit: 5,
+    overlayMode: 'normal'
+  };
+
+  function setStatus(text, isError = false) {
+    const el = document.getElementById('sync-status');
+    el.textContent = text;
+    el.style.color = isError ? '#f87171' : '#34d399';
+  }
+
+  async function pushToFirebase() {
+    state.timerRunning = isRunning;
+    try {
+      localStorage.setItem('basket_widget_state', JSON.stringify(state));
+    } catch (e) {}
+
+    try {
+      const res = await fetch(DB_URL, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(state)
+      });
+      if (!res.ok) {
+        setStatus('Firebase : erreur écriture (' + res.status + ')', true);
+      } else {
+        setStatus('Firebase : synchronisé en direct');
+      }
+    } catch (e) {
+      setStatus('Firebase : hors ligne / erreur réseau', true);
+    }
+  }
+
+  function saveAndSync() {
+    updateControlUI();
+    pushToFirebase();
+  }
+
+  function formatTime(totalSeconds) {
+    const safeSec = Math.max(0, Number(totalSeconds) || 0);
+    const mins = Math.floor(safeSec / 60);
+    const secs = safeSec % 60;
+    return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  }
+
+  function setPreviewLogo(imgEl, customDataUrl, defaultFileName) {
+    imgEl.onerror = null;
+    if (customDataUrl) {
+      imgEl.src = customDataUrl;
+      imgEl.onerror = () => {
+        imgEl.onerror = null;
+        imgEl.src = FALLBACK_LOGO;
+      };
+      return;
+    }
+    imgEl.src = defaultFileName;
+    imgEl.onerror = () => {
+      imgEl.onerror = null;
+      imgEl.src = FALLBACK_LOGO;
+    };
+  }
+
+  function updateModeButtonsUI() {
+    const mode = state.overlayMode || 'normal';
+    const bNormal = document.getElementById('btn-mode-normal');
+    const bPrematch = document.getElementById('btn-mode-prematch');
+    const bTimeout = document.getElementById('btn-mode-timeout');
+    const bHalftime = document.getElementById('btn-mode-halftime');
+    const bBetween = document.getElementById('btn-mode-between');
+    const bFinal = document.getElementById('btn-mode-final');
+
+    bNormal.className = 'btn-mode btn-mode-full' + (mode === 'normal' ? ' active-mode' : '');
+    bPrematch.className = 'btn-mode' + (mode === 'prematch' ? ' active-prematch' : '');
+    bTimeout.className = 'btn-mode' + (mode === 'timeout' ? ' active-timeout' : '');
+    bHalftime.className = 'btn-mode' + (mode === 'halftime' ? ' active-mode' : '');
+    bBetween.className = 'btn-mode' + (mode === 'between' ? ' active-between' : '');
+    bFinal.className = 'btn-mode btn-mode-full' + (mode === 'final' ? ' active-final' : '');
+  }
+
+  function updateControlUI() {
+    document.getElementById('ctrl-score-ext').textContent = state.scoreExt;
+    document.getElementById('ctrl-score-dom').textContent = state.scoreDom;
+    document.getElementById('ctrl-fouls-ext').textContent = state.foulsExt;
+    document.getElementById('ctrl-fouls-dom').textContent = state.foulsDom;
+    document.getElementById('select-period').value = state.period;
+    document.getElementById('ctrl-timer').textContent = formatTime(state.timeRemaining);
+
+    updateModeButtonsUI();
+
+    setPreviewLogo(document.getElementById('prev-logo-ext'), state.logoExt, 'EXT.png');
+    setPreviewLogo(document.getElementById('prev-logo-dom'), state.logoDom, 'DOM.png');
+
+    document.getElementById('ctrl-pen-ext').style.display = state.foulsExt >= state.penaltyLimit ? 'inline' : 'none';
+    document.getElementById('ctrl-pen-dom').style.display = state.foulsDom >= state.penaltyLimit ? 'inline' : 'none';
+
+    const btnTimer = document.getElementById('btn-toggle-timer');
+    if (isRunning) {
+      btnTimer.textContent = '⏸ PAUSE (Espace)';
+      btnTimer.className = 'btn-pause';
+    } else {
+      btnTimer.textContent = '▶ DÉMARRER (Espace)';
+      btnTimer.className = 'btn-play';
+    }
+  }
+
+  function setOverlayMode(mode) {
+    state.overlayMode = mode;
+    saveAndSync();
+  }
+
+  function handleLogoUpload(team, fileInput) {
+    const file = fileInput.files && fileInput.files[0];
+    if (!file) return;
+
+    if (file.size > 700000) {
+      alert("Ce logo est un peu lourd (> 700 Ko). Choisis une image plus légère (PNG/WebP/JPG compressé) pour une synchro rapide.");
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (team === 'ext') state.logoExt = reader.result;
+      if (team === 'dom') state.logoDom = reader.result;
+      saveAndSync();
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function resetLogo(team) {
+    if (team === 'ext') {
+      state.logoExt = null;
+      document.getElementById('file-logo-ext').value = '';
+    }
+    if (team === 'dom') {
+      state.logoDom = null;
+      document.getElementById('file-logo-dom').value = '';
+    }
+    saveAndSync();
+  }
+
+  function updateName(team, val) {
+    if (team === 'ext') state.nameExt = val || 'EXT';
+    if (team === 'dom') state.nameDom = val || 'DOM';
+    clearTimeout(nameDebounce);
+    nameDebounce = setTimeout(() => {
+      pushToFirebase();
+    }, 120);
+  }
+
+  function changeScore(team, delta) {
+    if (team === 'ext') state.scoreExt = Math.max(0, state.scoreExt + delta);
+    if (team === 'dom') state.scoreDom = Math.max(0, state.scoreDom + delta);
+    saveAndSync();
+  }
+
+  function changeFouls(team, delta) {
+    if (team === 'ext') state.foulsExt = Math.max(0, Math.min(5, state.foulsExt + delta));
+    if (team === 'dom') state.foulsDom = Math.max(0, Math.min(5, state.foulsDom + delta));
+    saveAndSync();
+  }
+
+  function changePeriod(val) {
+    state.period = val;
+    saveAndSync();
+  }
+
+  function nextPeriod() {
+    if (isRunning) {
+      clearInterval(timerInterval);
+      isRunning = false;
+    }
+    const idx = PERIOD_ORDER.indexOf(state.period);
+    const nextIdx = idx >= 0 ? Math.min(PERIOD_ORDER.length - 1, idx + 1) : 0;
+    state.period = PERIOD_ORDER[nextIdx];
+    saveAndSync();
+  }
+
+  function applyPresetSeconds(seconds) {
+    state.timeRemaining = Math.max(0, seconds);
+    document.getElementById('set-min').value = Math.floor(seconds / 60);
+    document.getElementById('set-sec').value = seconds % 60;
+    saveAndSync();
+  }
+
+  function toggleTimer() {
+    if (isRunning) {
+      clearInterval(timerInterval);
+      isRunning = false;
+      state.timerRunning = false;
+      saveAndSync();
+    } else {
+      if (state.timeRemaining <= 0) return;
+      isRunning = true;
+      state.timerRunning = true;
+      updateControlUI();
+      pushToFirebase();
+      timerInterval = setInterval(() => {
+        if (state.timeRemaining > 0) {
+          state.timeRemaining--;
+          saveAndSync();
+        } else {
+          clearInterval(timerInterval);
+          isRunning = false;
+          state.timerRunning = false;
+          saveAndSync();
+        }
+      }, 1000);
+    }
+  }
+
+  function adjustTime(deltaSeconds) {
+    state.timeRemaining = Math.max(0, state.timeRemaining + deltaSeconds);
+    saveAndSync();
+  }
+
+  function setExactTime() {
+    const mins = parseInt(document.getElementById('set-min').value, 10) || 0;
+    const secs = parseInt(document.getElementById('set-sec').value, 10) || 0;
+    state.timeRemaining = Math.max(0, (mins * 60) + Math.min(59, secs));
+    saveAndSync();
+  }
+
+  function resetQuarterFouls() {
+    state.foulsExt = 0;
+    state.foulsDom = 0;
+    saveAndSync();
+  }
+
+  function resetAll() {
+    if (!confirm('Voulez-vous vraiment remettre les scores, les fautes et le chrono à zéro ?')) return;
+    if (isRunning) {
+      clearInterval(timerInterval);
+      isRunning = false;
+    }
+    state.scoreExt = 0;
+    state.scoreDom = 0;
+    state.foulsExt = 0;
+    state.foulsDom = 0;
+    state.period = 'AVANT MATCH';
+    state.timeRemaining = 600;
+    state.timerRunning = false;
+    state.overlayMode = 'normal';
+    saveAndSync();
+  }
+
+  document.addEventListener('keydown', (e) => {
+    const tag = document.activeElement.tagName;
+    if (e.code === 'Space' && tag !== 'INPUT' && tag !== 'SELECT') {
+      e.preventDefault();
+      toggleTimer();
+    }
+  });
+
+  async function loadInitialState() {
+    try {
+      const res = await fetch(DB_URL);
+      if (res.ok) {
+        const remoteData = await res.json();
+        if (remoteData && typeof remoteData === 'object') {
+          state = { ...state, ...remoteData, timerRunning: false };
+          document.getElementById('input-name-ext').value = state.nameExt;
+          document.getElementById('input-name-dom').value = state.nameDom;
+          updateControlUI();
+          setStatus('Firebase : connecté');
+          return;
+        }
+      }
+    } catch (e) {}
+
+    document.getElementById('input-name-ext').value = state.nameExt;
+    document.getElementById('input-name-dom').value = state.nameDom;
+    saveAndSync();
+  }
+
+  loadInitialState();
+</script>
+</body>
+</html>
