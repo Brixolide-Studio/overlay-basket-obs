@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Régie Basket - Contrôle Faute</title>
+<style>
+  * {
+    box-sizing: border-box;
+    font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+  }
+
+  body {
+    background-color: #111827;
+    color: #f3f4f6;
+    margin: 0;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .topbar {
+    width: 100%;
+    max-width: 780px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+  }
+
+  h1 {
+    font-size: 20px;
+    margin: 0;
+    color: #f87171;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  .nav-btn {
+    background-color: #1f2937;
+    color: #38bdf8;
+    border: 1px solid #374151;
+    border-radius: 8px;
+    padding: 9px 14px;
+    font-size: 13px;
+    font-weight: 800;
+    text-decoration: none;
+  }
+
+  .nav-btn:hover {
+    background-color: #273549;
+    border-color: #38bdf8;
+  }
+
+  .sync-status {
+    font-size: 12px;
+    color: #9ca3af;
+    margin-bottom: 16px;
+  }
+
+  .card {
+    width: 100%;
+    max-width: 780px;
+    background-color: #1f2937;
+    border: 1px solid #374151;
+    border-radius: 14px;
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .team-switch {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .team-btn {
+    padding: 14px;
+    border-radius: 10px;
+    border: 2px solid #374151;
+    background-color: #111827;
+    color: #d1d5db;
+    font-size: 15px;
+    font-weight: 900;
+    text-transform: uppercase;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    transition: all 0.15s ease;
+  }
+
+  .team-btn.selected-ext {
+    border-color: #38bdf8;
+    background-color: rgba(56, 189, 248, 0.15);
+    color: #ffffff;
+  }
+
+  .team-btn.selected-dom {
+    border-color: #facc15;
+    background-color: rgba(250, 204, 21, 0.15);
+    color: #ffffff;
+  }
+
+  label {
+    font-size: 12px;
+    color: #9ca3af;
+    display: block;
+    margin-bottom: 6px;
+    font-weight: 700;
+  }
+
+  select, input[type="text"] {
+    width: 100%;
+    padding: 11px 12px;
+    border-radius: 8px;
+    border: 1px solid #4b5563;
+    background-color: #111827;
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  .two-cols {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+
+  @media (max-width: 640px) {
+    .two-cols, .team-switch {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .option-row {
+    background: #111827;
+    border: 1px solid #2d3748;
+    border-radius: 10px;
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .check-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 13px;
+    font-weight: 800;
+    color: #f3f4f6;
+    margin: 0;
+    cursor: pointer;
+  }
+
+  .check-label input {
+    width: 17px;
+    height: 17px;
+    accent-color: #ef4444;
+    cursor: pointer;
+  }
+
+  .fouls-readout {
+    font-size: 13px;
+    font-weight: 800;
+    color: #fbbf24;
+  }
+
+  .actions {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr;
+    gap: 10px;
+  }
+
+  @media (max-width: 640px) {
+    .actions {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  button.action-btn {
+    padding: 13px 14px;
+    border: none;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: #ffffff;
+    cursor: pointer;
+  }
+
+  button.action-btn:active {
+    transform: scale(0.98);
+  }
+
+  .btn-trigger { background-color: #dc2626; }
+  .btn-trigger:hover { background-color: #b91c1c; }
+
+  .btn-hide { background-color: #374151; }
+  .btn-hide:hover { background-color: #4b5563; }
+
+  .btn-refresh { background-color: #0284c7; }
+  .btn-refresh:hover { background-color: #0369a1; }
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <h1>Contrôle — Faute en direct</h1>
+    <a href="hub.html" class="nav-btn">⬅ Retour au Hub</a>
+  </div>
+
+  <div class="sync-status" id="sync-status">Firebase : chargement de la compo et du match...</div>
+
+  <div class="card">
+    <div>
+      <label>Équipe concernée (position sur l'overlay)</label>
+      <div class="team-switch">
+        <button type="button" id="btn-team-ext" class="team-btn selected-ext" onclick="selectTeam('ext')">
+          <span>⬅ Bas Gauche : <span id="label-name-ext">EXT</span></span>
+        </button>
+        <button type="button" id="btn-team-dom" class="team-btn" onclick="selectTeam('dom')">
+          <span>Bas Droite : <span id="label-name-dom">DOM</span> ➡</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="two-cols">
+      <div>
+        <label>Joueur ou coach (depuis la composition)</label>
+        <select id="select-person" onchange="onPersonSelectChange()"></select>
+      </div>
+
+      <div>
+        <label>Nom / numéro personnalisé (optionnel)</label>
+        <input type="text" id="input-custom-person" placeholder="Laisser vide pour utiliser la liste">
+      </div>
+    </div>
+
+    <div class="two-cols">
+      <div>
+        <label>Type de faute</label>
+        <select id="select-foul-type" onchange="onFoulTypeChange()">
+          <option value="Faute personnelle">Faute personnelle</option>
+          <option value="Faute offensive">Faute offensive</option>
+          <option value="Faute antisportive">Faute antisportive</option>
+          <option value="Faute technique">Faute technique</option>
+          <option value="Faute de banc">Faute de banc</option>
+        </select>
+      </div>
+
+      <div>
+        <label>Durée d'affichage automatique</label>
+        <select id="select-duration">
+          <option value="4500">4,5 secondes</option>
+          <option value="6000" selected>6 secondes</option>
+          <option value="8000">8 secondes</option>
+          <option value="0">Rester affiché (masquage manuel)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="option-row">
+      <label class="check-label">
+        <input type="checkbox" id="chk-increment-fouls" checked>
+        <span>Ajouter +1 au compteur de fautes d'équipe (max 5)</span>
+      </label>
+      <div class="fouls-readout" id="fouls-readout">Fautes EXT : 0 / 5 • DOM : 0 / 5</div>
+    </div>
+
+    <div class="actions">
+      <button type="button" class="action-btn btn-trigger" onclick="triggerFoulAlert()">⚡ Afficher la faute</button>
+      <button type="button" class="action-btn btn-hide" onclick="hideFoulAlert()">■ Masquer</button>
+      <button type="button" class="action-btn btn-refresh" onclick="loadRosterAndMatch(true)">↻ Recharger compo</button>
+    </div>
+  </div>
+
+<script>
+  const MATCH_URL = 'https://overlay-basket-obs-default-rtdb.europe-west1.firebasedatabase.app/match_basket.json';
+  const FIVE_URL = 'https://overlay-basket-obs-default-rtdb.europe-west1.firebasedatabase.app/cinq_depart.json';
+  const FAULT_URL = 'https://overlay-basket-obs-default-rtdb.europe-west1.firebasedatabase.app/faute_alert.json';
+
+  let selectedSide = 'ext';
+  let matchInfo = {
+    nameExt: 'EXT',
+    nameDom: 'DOM',
+    logoExt: null,
+    logoDom: null,
+    foulsExt: 0,
+    foulsDom: 0,
+    penaltyLimit: 5
+  };
+
+  let rosterData = {
+    playersExt: [],
+    benchExt: [],
+    coachExt: '',
+    assistantExt: '',
+    playersDom: [],
+    benchDom: [],
+    coachDom: '',
+    assistantDom: ''
+  };
+
+  function setStatus(text, isError = false) {
+    const el = document.getElementById('sync-status');
+    el.textContent = text;
+    el.style.color = isError ? '#f87171' : '#34d399';
+  }
+
+  function formatPlayerLabel(p, fallbackIdx, isBench) {
+    const cleanNum = String(p?.num || '').trim();
+    const cleanName = String(p?.name || '').trim();
+    if (!cleanName) return null;
+    const tag = cleanNum ? (cleanNum.startsWith('#') ? cleanNum : `#${cleanNum}`) : `#${fallbackIdx}`;
+    return isBench ? `${tag} ${cleanName} (Banc)` : `${tag} ${cleanName}`;
+  }
+
+  function buildPersonOptions() {
+    const select = document.getElementById('select-person');
+    select.innerHTML = '';
+
+    const starters = selectedSide === 'ext' ? rosterData.playersExt : rosterData.playersDom;
+    const bench = selectedSide === 'ext' ? rosterData.benchExt : rosterData.benchDom;
+    const coach = String(selectedSide === 'ext' ? rosterData.coachExt : rosterData.coachDom || '').trim();
+    const assistant = String(selectedSide === 'ext' ? rosterData.assistantExt : rosterData.assistantDom || '').trim();
+
+    let count = 0;
+
+    if (Array.isArray(starters)) {
+      starters.forEach((p, idx) => {
+        const label = formatPlayerLabel(p, idx + 1, false);
+        if (label) {
+          const opt = document.createElement('option');
+          opt.value = JSON.stringify({ name: label, isStaff: false });
+          opt.textContent = `5 majeur — ${label}`;
+          select.appendChild(opt);
+          count++;
+        }
+      });
+    }
+
+    if (Array.isArray(bench)) {
+      bench.forEach((p, idx) => {
+        const label = formatPlayerLabel(p, idx + 6, true);
+        if (label) {
+          const opt = document.createElement('option');
+          opt.value = JSON.stringify({ name: label, isStaff: false });
+          opt.textContent = `Banc — ${label}`;
+          select.appendChild(opt);
+          count++;
+        }
+      });
+    }
+
+    if (coach) {
+      const opt = document.createElement('option');
+      opt.value = JSON.stringify({ name: coach, isStaff: true });
+      opt.textContent = `Coach — ${coach}`;
+      select.appendChild(opt);
+      count++;
+    }
+
+    if (assistant) {
+      const opt = document.createElement('option');
+      opt.value = JSON.stringify({ name: assistant, isStaff: true });
+      opt.textContent = `Coach adjoint — ${assistant}`;
+      select.appendChild(opt);
+      count++;
+    }
+
+    if (count === 0) {
+      const opt = document.createElement('option');
+      opt.value = JSON.stringify({ name: 'Joueur', isStaff: false });
+      opt.textContent = 'Aucun joueur renseigné (saisie libre possible)';
+      select.appendChild(opt);
+    }
+
+    onPersonSelectChange();
+  }
+
+  function onPersonSelectChange() {
+    const select = document.getElementById('select-person');
+    const chk = document.getElementById('chk-increment-fouls');
+    try {
+      const parsed = JSON.parse(select.value || '{}');
+      chk.checked = !parsed.isStaff;
+    } catch (e) {}
+  }
+
+  function onFoulTypeChange() {
+    const foulType = document.getElementById('select-foul-type').value;
+    const chk = document.getElementById('chk-increment-fouls');
+    if (foulType === 'Faute de banc' || foulType === 'Faute technique') {
+      chk.checked = false;
+    }
+  }
+
+  function updateTeamButtons() {
+    document.getElementById('label-name-ext').textContent = matchInfo.nameExt || 'EXT';
+    document.getElementById('label-name-dom').textContent = matchInfo.nameDom || 'DOM';
+
+    const btnExt = document.getElementById('btn-team-ext');
+    const btnDom = document.getElementById('btn-team-dom');
+
+    btnExt.className = 'team-btn' + (selectedSide === 'ext' ? ' selected-ext' : '');
+    btnDom.className = 'team-btn' + (selectedSide === 'dom' ? ' selected-dom' : '');
+
+    const fExt = Number(matchInfo.foulsExt) || 0;
+    const fDom = Number(matchInfo.foulsDom) || 0;
+    const lim = Number(matchInfo.penaltyLimit) || 5;
+    document.getElementById('fouls-readout').textContent =
+      `Fautes ${matchInfo.nameExt || 'EXT'} : ${fExt}/${lim} • ${matchInfo.nameDom || 'DOM'} : ${fDom}/${lim}`;
+  }
+
+  function selectTeam(side) {
+    selectedSide = side;
+    updateTeamButtons();
+    buildPersonOptions();
+  }
+
+  async function loadRosterAndMatch(showFeedback = false) {
+    try {
+      const [mRes, fRes] = await Promise.all([fetch(MATCH_URL), fetch(FIVE_URL)]);
+      if (mRes.ok) {
+        const m = await mRes.json();
+        if (m && typeof m === 'object') {
+          matchInfo = {
+            nameExt: m.nameExt || 'EXT',
+            nameDom: m.nameDom || 'DOM',
+            logoExt: m.logoExt || null,
+            logoDom: m.logoDom || null,
+            foulsExt: Number(m.foulsExt) || 0,
+            foulsDom: Number(m.foulsDom) || 0,
+            penaltyLimit: Number(m.penaltyLimit) || 5
+          };
+        }
+      }
+      if (fRes.ok) {
+        const f = await fRes.json();
+        if (f && typeof f === 'object') {
+          rosterData = {
+            playersExt: f.playersExt || [],
+            benchExt: f.benchExt || [],
+            coachExt: f.coachExt || '',
+            assistantExt: f.assistantExt || '',
+            playersDom: f.playersDom || [],
+            benchDom: f.benchDom || [],
+            coachDom: f.coachDom || '',
+            assistantDom: f.assistantDom || ''
+          };
+        }
+      }
+      updateTeamButtons();
+      buildPersonOptions();
+      if (showFeedback) setStatus('Firebase : compo et fautes synchronisées');
+      else setStatus('Firebase : prêt');
+    } catch (e) {
+      setStatus('Firebase : erreur de lecture', true);
+    }
+  }
+
+  async function incrementTeamFoulsIfNeeded() {
+    const chk = document.getElementById('chk-increment-fouls');
+    if (!chk.checked) return;
+
+    const lim = Number(matchInfo.penaltyLimit) || 5;
+    const field = selectedSide === 'ext' ? 'foulsExt' : 'foulsDom';
+    const currentVal = Number(matchInfo[field]) || 0;
+    const nextVal = Math.min(lim, currentVal + 1);
+    matchInfo[field] = nextVal;
+    updateTeamButtons();
+
+    try {
+      await fetch(MATCH_URL, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ [field]: nextVal })
+      });
+    } catch (e) {}
+  }
+
+  async function triggerFoulAlert() {
+    const customPerson = document.getElementById('input-custom-person').value.trim();
+    let personName = customPerson;
+    let isStaff = false;
+
+    if (!personName) {
+      try {
+        const parsed = JSON.parse(document.getElementById('select-person').value || '{}');
+        personName = String(parsed.name || '').trim() || 'Joueur';
+        isStaff = Boolean(parsed.isStaff);
+      } catch (e) {
+        personName = 'Joueur';
+      }
+    }
+
+    const foulType = document.getElementById('select-foul-type').value;
+    const durationMs = Number(document.getElementById('select-duration').value) || 0;
+    const teamName = selectedSide === 'ext' ? (matchInfo.nameExt || 'EXT') : (matchInfo.nameDom || 'DOM');
+    const teamLogo = selectedSide === 'ext' ? matchInfo.logoExt : matchInfo.logoDom;
+
+    await incrementTeamFoulsIfNeeded();
+
+    const payload = {
+      visible: true,
+      id: Date.now(),
+      side: selectedSide,
+      teamName: teamName,
+      teamLogo: teamLogo || null,
+      personName: personName,
+      isStaff: isStaff,
+      foulType: foulType,
+      durationMs: durationMs
+    };
+
+    try {
+      const res = await fetch(FAULT_URL, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) {
+        setStatus('Firebase : erreur envoi faute (' + res.status + ')', true);
+      } else {
+        setStatus(`Faute envoyée (${teamName} — ${personName})`);
+      }
+    } catch (e) {
+      setStatus('Firebase : hors ligne / erreur réseau', true);
+    }
+  }
+
+  async function hideFoulAlert() {
+    try {
+      await fetch(FAULT_URL, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ visible: false })
+      });
+      setStatus('Alerte faute masquée');
+    } catch (e) {
+      setStatus('Firebase : erreur masquage', true);
+    }
+  }
+
+  loadRosterAndMatch(false);
+</script>
+</body>
+</html>
