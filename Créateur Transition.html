@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Export Transition Stinger Basket (Fond Vert)</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    user-select: none;
+  }
+
+  body {
+    background-color: transparent;
+    overflow: hidden;
+    width: 1920px;
+    height: 1080px;
+    position: relative;
+  }
+
+  /* Barre de contrôle hors capture */
+  .helper-bar {
+    position: fixed;
+    top: 16px;
+    left: 16px;
+    z-index: 100;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+    background: rgba(17, 24, 39, 0.92);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    padding: 10px 14px;
+    border-radius: 10px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
+  }
+
+  .helper-bar.hide-ui {
+    display: none;
+  }
+
+  .helper-bar button,
+  .helper-bar select,
+  .helper-bar input[type="text"] {
+    background: #1f2937;
+    color: #f9fafb;
+    border: 1px solid #4b5563;
+    border-radius: 6px;
+    padding: 7px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    user-select: text;
+  }
+
+  .helper-bar input[type="text"] {
+    width: 200px;
+    background: #111827;
+  }
+
+  .helper-bar input[type="text"]::placeholder {
+    color: #6b7280;
+  }
+
+  .helper-bar button {
+    cursor: pointer;
+  }
+
+  .helper-bar button.primary {
+    background: #0284c7;
+    border-color: #38bdf8;
+  }
+
+  .helper-hint {
+    font-size: 11px;
+    color: #9ca3af;
+    margin-left: 4px;
+  }
+
+  .mode-stinger {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 60;
+    display: none;
+  }
+
+  .mode-stinger.playing {
+    display: block;
+  }
+
+  .stinger-band-top,
+  .stinger-band-bottom {
+    position: absolute;
+    left: -25%;
+    width: 150%;
+    height: 56%;
+    background:
+      repeating-linear-gradient(
+        90deg,
+        rgba(255, 255, 255, 0.025) 0px,
+        rgba(255, 255, 255, 0.025) 64px,
+        rgba(0, 0, 0, 0.26) 64px,
+        rgba(0, 0, 0, 0.26) 66px
+      ),
+      linear-gradient(135deg, #131926 0%, #080b11 100%);
+  }
+
+  .stinger-band-top {
+    top: -6%;
+    border-bottom: 4px solid #38bdf8;
+    box-shadow: 0 10px 38px rgba(56, 189, 248, 0.45);
+    transform: translateX(-105%) skewX(-14deg);
+  }
+
+  .stinger-band-bottom {
+    bottom: -6%;
+    border-top: 4px solid #eab308;
+    box-shadow: 0 -10px 38px rgba(234, 179, 8, 0.4);
+    transform: translateX(105%) skewX(-14deg);
+  }
+
+  .stinger-center-ring-outer {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    width: 310px;
+    height: 310px;
+    border: 4px solid rgba(56, 189, 248, 0.85);
+    border-radius: 50%;
+    box-shadow: 0 0 35px rgba(56, 189, 248, 0.28), inset 0 0 28px rgba(56, 189, 248, 0.12);
+    transform: translate(-50%, -50%) scale(0.2) rotate(0deg);
+    opacity: 0;
+    z-index: 62;
+  }
+
+  .stinger-center-ring-inner {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    width: 244px;
+    height: 244px;
+    border: 2px dashed rgba(250, 204, 21, 0.72);
+    border-radius: 50%;
+    transform: translate(-50%, -50%) scale(0.2) rotate(0deg);
+    opacity: 0;
+    z-index: 62;
+  }
+
+  .stinger-ball {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    opacity: 0;
+    z-index: 64;
+    filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.75));
+  }
+
+  .stinger-ball svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .ball-hero { width: 74px; height: 74px; margin-left: -37px; margin-top: -118px; }
+  .ball-left { width: 54px; height: 54px; margin-left: -215px; margin-top: -27px; }
+  .ball-right { width: 54px; height: 54px; margin-left: 161px; margin-top: -27px; }
+  .ball-mini-top-right { width: 40px; height: 40px; margin-left: 120px; margin-top: -125px; }
+  .ball-mini-bot-left { width: 40px; height: 40px; margin-left: -160px; margin-top: 85px; }
+
+  .stinger-title-box {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(0.78);
+    opacity: 0;
+    z-index: 66;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    text-align: center;
+    text-transform: uppercase;
+    text-shadow: 0 8px 30px rgba(0, 0, 0, 0.95);
+    white-space: nowrap;
+  }
+
+  .stinger-sub {
+    font-size: 14px;
+    font-weight: 900;
+    letter-spacing: 5px;
+    color: #38bdf8;
+    min-height: 18px;
+  }
+
+  .stinger-main {
+    font-size: 48px;
+    font-weight: 950;
+    letter-spacing: 4px;
+    color: #ffffff;
+    min-height: 56px;
+  }
+
+  @keyframes bandTopSweep2400 {
+    0% { transform: translateX(-106%) skewX(-14deg); }
+    28% { transform: translateX(0%) skewX(-14deg); }
+    72% { transform: translateX(0%) skewX(-14deg); }
+    100% { transform: translateX(106%) skewX(-14deg); }
+  }
+
+  @keyframes bandBottomSweep2400 {
+    0% { transform: translateX(106%) skewX(-14deg); }
+    28% { transform: translateX(0%) skewX(-14deg); }
+    72% { transform: translateX(0%) skewX(-14deg); }
+    100% { transform: translateX(-106%) skewX(-14deg); }
+  }
+
+  @keyframes outerRingAnim {
+    0% { opacity: 0; transform: translate(-50%, -50%) scale(0.25) rotate(0deg); }
+    22% { opacity: 1; transform: translate(-50%, -50%) scale(1.04) rotate(45deg); }
+    72% { opacity: 0.95; transform: translate(-50%, -50%) scale(1.0) rotate(135deg); }
+    100% { opacity: 0; transform: translate(-50%, -50%) scale(1.42) rotate(190deg); }
+  }
+
+  @keyframes innerRingAnim {
+    0% { opacity: 0; transform: translate(-50%, -50%) scale(0.2) rotate(0deg); }
+    25% { opacity: 0.85; transform: translate(-50%, -50%) scale(1.0) rotate(-60deg); }
+    72% { opacity: 0.8; transform: translate(-50%, -50%) scale(1.05) rotate(-170deg); }
+    100% { opacity: 0; transform: translate(-50%, -50%) scale(1.35) rotate(-240deg); }
+  }
+
+  @keyframes ballBounceHero {
+    0% { opacity: 0; transform: translateY(-70px) scale(0.5) rotate(-140deg); }
+    24% { opacity: 1; transform: translateY(6px) scale(1.08) rotate(-20deg); }
+    36% { transform: translateY(-6px) scale(0.98) rotate(10deg); }
+    72% { opacity: 1; transform: translateY(0px) scale(1) rotate(95deg); }
+    100% { opacity: 0; transform: translateY(-45px) scale(0.75) rotate(185deg); }
+  }
+
+  @keyframes ballSlideSideLeft {
+    0% { opacity: 0; transform: translateX(-90px) scale(0.6) rotate(-160deg); }
+    26% { opacity: 1; transform: translateX(6px) scale(1.04) rotate(-30deg); }
+    72% { opacity: 1; transform: translateX(0px) scale(1) rotate(75deg); }
+    100% { opacity: 0; transform: translateX(-70px) scale(0.7) rotate(160deg); }
+  }
+
+  @keyframes ballSlideSideRight {
+    0% { opacity: 0; transform: translateX(90px) scale(0.6) rotate(160deg); }
+    26% { opacity: 1; transform: translateX(-6px) scale(1.04) rotate(30deg); }
+    72% { opacity: 1; transform: translateX(0px) scale(1) rotate(-75deg); }
+    100% { opacity: 0; transform: translateX(70px) scale(0.7) rotate(-160deg); }
+  }
+
+  @keyframes ballOrbitAccent {
+    0% { opacity: 0; transform: scale(0.4) rotate(0deg); }
+    30% { opacity: 0.92; transform: scale(1.05) rotate(90deg); }
+    72% { opacity: 0.9; transform: scale(1) rotate(210deg); }
+    100% { opacity: 0; transform: scale(0.65) rotate(310deg); }
+  }
+
+  @keyframes titleBox2400 {
+    0% { opacity: 0; transform: translate(-50%, -50%) scale(0.76); }
+    24% { opacity: 1; transform: translate(-50%, -50%) scale(1.04); }
+    72% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -50%) scale(1.12); }
+  }
+
+  .mode-stinger.playing .stinger-band-top { animation: bandTopSweep2400 2.4s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+  .mode-stinger.playing .stinger-band-bottom { animation: bandBottomSweep2400 2.4s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+  .mode-stinger.playing .stinger-center-ring-outer { animation: outerRingAnim 2.4s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+  .mode-stinger.playing .stinger-center-ring-inner { animation: innerRingAnim 2.4s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+  .mode-stinger.playing .ball-hero { animation: ballBounceHero 2.4s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+  .mode-stinger.playing .ball-left { animation: ballSlideSideLeft 2.4s cubic-bezier(0.22, 1, 0.36, 1) 0.06s forwards; }
+  .mode-stinger.playing .ball-right { animation: ballSlideSideRight 2.4s cubic-bezier(0.22, 1, 0.36, 1) 0.06s forwards; }
+  .mode-stinger.playing .ball-mini-top-right { animation: ballOrbitAccent 2.4s cubic-bezier(0.22, 1, 0.36, 1) 0.12s forwards; }
+  .mode-stinger.playing .ball-mini-bot-left { animation: ballOrbitAccent 2.4s cubic-bezier(0.22, 1, 0.36, 1) 0.14s forwards; }
+  .mode-stinger.playing .stinger-title-box { animation: titleBox2400 2.4s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+</style>
+</head>
+<body>
+  <div id="helper-bar" class="helper-bar">
+    <select id="preset-select" onchange="applyPreset()">
+      <option value="CHANGEMENT DE PÉRIODE|ENTRE-QUARTS-TEMPS">Préset : Entre-QT</option>
+      <option value="ARRÊT DE JEU|TEMPS MORT">Préset : Temps mort</option>
+      <option value="PAUSE MATCH|MI-TEMPS">Préset : Mi-temps</option>
+      <option value="SCORE FINAL|FIN DE MATCH">Préset : Fin de match</option>
+      <option value="BASKET LIVE|THÔNES BASKET">Préset : Club / Live</option>
+    </select>
+
+    <input type="text" id="input-sub" value="CHANGEMENT DE PÉRIODE" placeholder="Sous-titre (cyan)" oninput="updateCustomTexts()">
+    <input type="text" id="input-main" value="ENTRE-QUARTS-TEMPS" placeholder="Titre principal (blanc)" oninput="updateCustomTexts()">
+
+    <button class="primary" onclick="replayStinger()">▶ Rejouer (Espace)</button>
+    <button onclick="toggleHelperBar()">Masquer barre (H)</button>
+    <span class="helper-hint">Fond #00FF00 • Espace = relancer • H = barre</span>
+  </div>
+
+  <div id="mode-stinger" class="mode-stinger">
+    <div class="stinger-band-top"></div>
+    <div class="stinger-band-bottom"></div>
+    <div class="stinger-center-ring-outer"></div>
+    <div class="stinger-center-ring-inner"></div>
+
+    <div class="stinger-ball ball-hero">
+      <svg viewBox="0 0 64 64">
+        <circle cx="32" cy="32" r="29" fill="#ea580c" stroke="#fed7aa" stroke-width="2.5"/>
+        <path d="M32 3 V61" stroke="#291206" stroke-width="2.6" fill="none"/>
+        <path d="M3 32 H61" stroke="#291206" stroke-width="2.6" fill="none"/>
+        <path d="M11 11 C22 21, 22 43, 11 53" stroke="#291206" stroke-width="2.6" fill="none"/>
+        <path d="M53 11 C42 21, 42 43, 53 53" stroke="#291206" stroke-width="2.6" fill="none"/>
+      </svg>
+    </div>
+
+    <div class="stinger-ball ball-left">
+      <svg viewBox="0 0 64 64">
+        <circle cx="32" cy="32" r="29" fill="#f97316" stroke="#ffedd5" stroke-width="2.5"/>
+        <path d="M32 3 V61" stroke="#291206" stroke-width="2.6" fill="none"/>
+        <path d="M3 32 H61" stroke="#291206" stroke-width="2.6" fill="none"/>
+        <path d="M11 11 C22 21, 22 43, 11 53" stroke="#291206" stroke-width="2.6" fill="none"/>
+        <path d="M53 11 C42 21, 42 43, 53 53" stroke="#291206" stroke-width="2.6" fill="none"/>
+      </svg>
+    </div>
+
+    <div class="stinger-ball ball-right">
+      <svg viewBox="0 0 64 64">
+        <circle cx="32" cy="32" r="29" fill="#f97316" stroke="#ffedd5" stroke-width="2.5"/>
+        <path d="M32 3 V61" stroke="#291206" stroke-width="2.6" fill="none"/>
+        <path d="M3 32 H61" stroke="#291206" stroke-width="2.6" fill="none"/>
+        <path d="M11 11 C22 21, 22 43, 11 53" stroke="#291206" stroke-width="2.6" fill="none"/>
+        <path d="M53 11 C42 21, 42 43, 53 53" stroke="#291206" stroke-width="2.6" fill="none"/>
+      </svg>
+    </div>
+
+    <div class="stinger-ball ball-mini-top-right">
+      <svg viewBox="0 0 64 64">
+        <circle cx="32" cy="32" r="29" fill="#fb923c" stroke="#fef3c7" stroke-width="2.5"/>
+        <path d="M32 3 V61" stroke="#291206" stroke-width="2.8" fill="none"/>
+        <path d="M3 32 H61" stroke="#291206" stroke-width="2.8" fill="none"/>
+        <path d="M11 11 C22 21, 22 43, 11 53" stroke="#291206" stroke-width="2.8" fill="none"/>
+        <path d="M53 11 C42 21, 42 43, 53 53" stroke="#291206" stroke-width="2.8" fill="none"/>
+      </svg>
+    </div>
+
+    <div class="stinger-ball ball-mini-bot-left">
+      <svg viewBox="0 0 64 64">
+        <circle cx="32" cy="32" r="29" fill="#fb923c" stroke="#fef3c7" stroke-width="2.5"/>
+        <path d="M32 3 V61" stroke="#291206" stroke-width="2.8" fill="none"/>
+        <path d="M3 32 H61" stroke="#291206" stroke-width="2.8" fill="none"/>
+        <path d="M11 11 C22 21, 22 43, 11 53" stroke="#291206" stroke-width="2.8" fill="none"/>
+        <path d="M53 11 C42 21, 42 43, 53 53" stroke="#291206" stroke-width="2.8" fill="none"/>
+      </svg>
+    </div>
+
+    <div class="stinger-title-box">
+      <div id="stinger-sub" class="stinger-sub">CHANGEMENT DE PÉRIODE</div>
+      <div id="stinger-main" class="stinger-main">ENTRE-QUARTS-TEMPS</div>
+    </div>
+  </div>
+
+<script>
+  let hideTimer = null;
+
+  function applyPreset() {
+    const [sub, main] = document.getElementById('preset-select').value.split('|');
+    document.getElementById('input-sub').value = sub;
+    document.getElementById('input-main').value = main;
+    updateCustomTexts();
+    replayStinger();
+  }
+
+  function updateCustomTexts() {
+    const subVal = document.getElementById('input-sub').value;
+    const mainVal = document.getElementById('input-main').value;
+    document.getElementById('stinger-sub').textContent = subVal;
+    document.getElementById('stinger-main').textContent = mainVal;
+  }
+
+  function toggleHelperBar() {
+    document.getElementById('helper-bar').classList.toggle('hide-ui');
+  }
+
+  function replayStinger() {
+    const stinger = document.getElementById('mode-stinger');
+    clearTimeout(hideTimer);
+    stinger.classList.remove('playing');
+    void stinger.offsetWidth;
+    stinger.classList.add('playing');
+    hideTimer = setTimeout(() => {
+      stinger.classList.remove('playing');
+    }, 2460);
+  }
+
+  document.addEventListener('keydown', (e) => {
+    const tag = document.activeElement ? document.activeElement.tagName : '';
+    const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+
+    if (e.code === 'Space' && !isTyping) {
+      e.preventDefault();
+      replayStinger();
+    } else if ((e.key === 'h' || e.key === 'H') && !isTyping) {
+      e.preventDefault();
+      toggleHelperBar();
+    }
+  });
+
+  replayStinger();
+</script>
+</body>
+</html>
