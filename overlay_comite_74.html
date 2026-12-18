@@ -1,0 +1,1487 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Overlay Basket OBS — Comité Haute-Savoie</title>
+<style>
+  :root {
+    --cd74-navy: #181d46;
+    --cd74-navy-dark: #0e122c;
+    --cd74-mountain: #246698;
+    --cd74-mountain-light: #3583be;
+    --cd74-ball: #df7c33;
+    --cd74-ball-light: #f3a15c;
+    --cd74-white: #ffffff;
+    --cd74-penalty: #ef4444;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    user-select: none;
+  }
+
+  body {
+    background-color: transparent;
+    overflow: hidden;
+    width: 100vw;
+    height: 100vh;
+    position: relative;
+  }
+
+  /* =========================================================
+     TRANSITION STINGER (~2.4s) AVEC LOGO COMITÉ & BALLONS
+     ========================================================= */
+  .mode-stinger {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 60;
+    display: none;
+  }
+
+  .mode-stinger.playing {
+    display: block;
+  }
+
+  .stinger-band-top,
+  .stinger-band-bottom {
+    position: absolute;
+    left: -25%;
+    width: 150%;
+    height: 56%;
+    background:
+      repeating-linear-gradient(
+        90deg,
+        rgba(255, 255, 255, 0.03) 0px,
+        rgba(255, 255, 255, 0.03) 64px,
+        rgba(0, 0, 0, 0.24) 64px,
+        rgba(0, 0, 0, 0.24) 66px
+      ),
+      linear-gradient(135deg, var(--cd74-navy) 0%, var(--cd74-navy-dark) 58%, var(--cd74-mountain) 100%);
+  }
+
+  .stinger-band-top {
+    top: -6%;
+    border-bottom: 4px solid var(--cd74-ball);
+    box-shadow: 0 10px 38px rgba(223, 124, 51, 0.45);
+    transform: translateX(-105%) skewX(-14deg);
+  }
+
+  .stinger-band-bottom {
+    bottom: -6%;
+    border-top: 4px solid var(--cd74-mountain-light);
+    box-shadow: 0 -10px 38px rgba(36, 102, 152, 0.45);
+    transform: translateX(105%) skewX(-14deg);
+  }
+
+  .stinger-center-ring-outer {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    width: 310px;
+    height: 310px;
+    border: 4px solid rgba(223, 124, 51, 0.85);
+    border-radius: 50%;
+    box-shadow: 0 0 35px rgba(223, 124, 51, 0.3), inset 0 0 28px rgba(36, 102, 152, 0.22);
+    transform: translate(-50%, -50%) scale(0.2) rotate(0deg);
+    opacity: 0;
+    z-index: 62;
+  }
+
+  .stinger-center-ring-inner {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    width: 244px;
+    height: 244px;
+    border: 2px dashed rgba(255, 255, 255, 0.72);
+    border-radius: 50%;
+    transform: translate(-50%, -50%) scale(0.2) rotate(0deg);
+    opacity: 0;
+    z-index: 62;
+  }
+
+  .stinger-ball {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    opacity: 0;
+    z-index: 64;
+    filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.75));
+  }
+
+  .stinger-ball svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .ball-hero {
+    width: 74px;
+    height: 74px;
+    margin-left: -37px;
+    margin-top: -118px;
+  }
+
+  .ball-left {
+    width: 54px;
+    height: 54px;
+    margin-left: -215px;
+    margin-top: -27px;
+  }
+
+  .ball-right {
+    width: 54px;
+    height: 54px;
+    margin-left: 161px;
+    margin-top: -27px;
+  }
+
+  .ball-mini-top-right {
+    width: 40px;
+    height: 40px;
+    margin-left: 120px;
+    margin-top: -125px;
+  }
+
+  .ball-mini-bot-left {
+    width: 40px;
+    height: 40px;
+    margin-left: -160px;
+    margin-top: 85px;
+  }
+
+  .stinger-title-box {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(0.78);
+    opacity: 0;
+    z-index: 66;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    text-align: center;
+    text-transform: uppercase;
+    text-shadow: 0 8px 30px rgba(0, 0, 0, 0.95);
+    white-space: nowrap;
+  }
+
+  .stinger-logo {
+    height: 82px;
+    width: auto;
+    object-fit: contain;
+    background: rgba(255, 255, 255, 0.96);
+    padding: 6px 10px;
+    border-radius: 12px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+  }
+
+  .stinger-sub {
+    font-size: 14px;
+    font-weight: 900;
+    letter-spacing: 5px;
+    color: var(--cd74-ball-light);
+  }
+
+  .stinger-main {
+    font-size: 48px;
+    font-weight: 950;
+    letter-spacing: 4px;
+    color: var(--cd74-white);
+  }
+
+  @keyframes bandTopSweep2400 {
+    0% { transform: translateX(-106%) skewX(-14deg); }
+    28% { transform: translateX(0%) skewX(-14deg); }
+    72% { transform: translateX(0%) skewX(-14deg); }
+    100% { transform: translateX(106%) skewX(-14deg); }
+  }
+
+  @keyframes bandBottomSweep2400 {
+    0% { transform: translateX(106%) skewX(-14deg); }
+    28% { transform: translateX(0%) skewX(-14deg); }
+    72% { transform: translateX(0%) skewX(-14deg); }
+    100% { transform: translateX(-106%) skewX(-14deg); }
+  }
+
+  @keyframes outerRingAnim {
+    0% { opacity: 0; transform: translate(-50%, -50%) scale(0.25) rotate(0deg); }
+    22% { opacity: 1; transform: translate(-50%, -50%) scale(1.04) rotate(45deg); }
+    72% { opacity: 0.95; transform: translate(-50%, -50%) scale(1.0) rotate(135deg); }
+    100% { opacity: 0; transform: translate(-50%, -50%) scale(1.42) rotate(190deg); }
+  }
+
+  @keyframes innerRingAnim {
+    0% { opacity: 0; transform: translate(-50%, -50%) scale(0.2) rotate(0deg); }
+    25% { opacity: 0.85; transform: translate(-50%, -50%) scale(1.0) rotate(-60deg); }
+    72% { opacity: 0.8; transform: translate(-50%, -50%) scale(1.05) rotate(-170deg); }
+    100% { opacity: 0; transform: translate(-50%, -50%) scale(1.35) rotate(-240deg); }
+  }
+
+  @keyframes ballBounceHero {
+    0% { opacity: 0; transform: translateY(-70px) scale(0.5) rotate(-140deg); }
+    24% { opacity: 1; transform: translateY(6px) scale(1.08) rotate(-20deg); }
+    36% { transform: translateY(-6px) scale(0.98) rotate(10deg); }
+    72% { opacity: 1; transform: translateY(0px) scale(1) rotate(95deg); }
+    100% { opacity: 0; transform: translateY(-45px) scale(0.75) rotate(185deg); }
+  }
+
+  @keyframes ballSlideSideLeft {
+    0% { opacity: 0; transform: translateX(-90px) scale(0.6) rotate(-160deg); }
+    26% { opacity: 1; transform: translateX(6px) scale(1.04) rotate(-30deg); }
+    72% { opacity: 1; transform: translateX(0px) scale(1) rotate(75deg); }
+    100% { opacity: 0; transform: translateX(-70px) scale(0.7) rotate(160deg); }
+  }
+
+  @keyframes ballSlideSideRight {
+    0% { opacity: 0; transform: translateX(90px) scale(0.6) rotate(160deg); }
+    26% { opacity: 1; transform: translateX(-6px) scale(1.04) rotate(30deg); }
+    72% { opacity: 1; transform: translateX(0px) scale(1) rotate(-75deg); }
+    100% { opacity: 0; transform: translateX(70px) scale(0.7) rotate(-160deg); }
+  }
+
+  @keyframes ballOrbitAccent {
+    0% { opacity: 0; transform: scale(0.4) rotate(0deg); }
+    30% { opacity: 0.92; transform: scale(1.05) rotate(90deg); }
+    72% { opacity: 0.9; transform: scale(1) rotate(210deg); }
+    100% { opacity: 0; transform: scale(0.65) rotate(310deg); }
+  }
+
+  @keyframes titleBox2400 {
+    0% { opacity: 0; transform: translate(-50%, -50%) scale(0.76); }
+    24% { opacity: 1; transform: translate(-50%, -50%) scale(1.04); }
+    72% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -50%) scale(1.12); }
+  }
+
+  .mode-stinger.playing .stinger-band-top { animation: bandTopSweep2400 2.4s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+  .mode-stinger.playing .stinger-band-bottom { animation: bandBottomSweep2400 2.4s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+  .mode-stinger.playing .stinger-center-ring-outer { animation: outerRingAnim 2.4s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+  .mode-stinger.playing .stinger-center-ring-inner { animation: innerRingAnim 2.4s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+  .mode-stinger.playing .ball-hero { animation: ballBounceHero 2.4s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+  .mode-stinger.playing .ball-left { animation: ballSlideSideLeft 2.4s cubic-bezier(0.22, 1, 0.36, 1) 0.06s forwards; }
+  .mode-stinger.playing .ball-right { animation: ballSlideSideRight 2.4s cubic-bezier(0.22, 1, 0.36, 1) 0.06s forwards; }
+  .mode-stinger.playing .ball-mini-top-right { animation: ballOrbitAccent 2.4s cubic-bezier(0.22, 1, 0.36, 1) 0.12s forwards; }
+  .mode-stinger.playing .ball-mini-bot-left { animation: ballOrbitAccent 2.4s cubic-bezier(0.22, 1, 0.36, 1) 0.14s forwards; }
+  .mode-stinger.playing .stinger-title-box { animation: titleBox2400 2.4s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+  /* =========================================================
+     GRANDE ANIMATION +3 SUR L'ÉCRAN
+     ========================================================= */
+  .three-banner {
+    position: fixed;
+    top: 22%;
+    left: 0;
+    width: 100%;
+    height: 110px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    opacity: 0;
+    z-index: 15;
+    background: linear-gradient(
+      90deg,
+      rgba(223, 124, 51, 0) 0%,
+      rgba(223, 124, 51, 0.24) 22%,
+      rgba(36, 102, 152, 0.42) 50%,
+      rgba(223, 124, 51, 0.24) 78%,
+      rgba(223, 124, 51, 0) 100%
+    );
+    border-top: 2px solid rgba(243, 161, 92, 0.75);
+    border-bottom: 2px solid rgba(243, 161, 92, 0.75);
+    backdrop-filter: blur(2px);
+  }
+
+  .three-banner-content {
+    display: flex;
+    align-items: baseline;
+    gap: 18px;
+    text-transform: uppercase;
+    text-shadow: 0 4px 24px rgba(0, 0, 0, 0.85);
+  }
+
+  .three-banner-pts {
+    font-size: 68px;
+    font-weight: 950;
+    color: var(--cd74-ball-light);
+    letter-spacing: 2px;
+    line-height: 1;
+  }
+
+  .three-banner-team {
+    font-size: 34px;
+    font-weight: 900;
+    color: var(--cd74-white);
+    letter-spacing: 3px;
+  }
+
+  @keyframes threeBannerSweepLeft {
+    0% { opacity: 0; transform: translateX(-35%) scaleY(0.8); }
+    18% { opacity: 1; transform: translateX(0%) scaleY(1); }
+    75% { opacity: 1; transform: translateX(4%) scaleY(1); }
+    100% { opacity: 0; transform: translateX(18%) scaleY(0.92); }
+  }
+
+  @keyframes threeBannerSweepRight {
+    0% { opacity: 0; transform: translateX(35%) scaleY(0.8); }
+    18% { opacity: 1; transform: translateX(0%) scaleY(1); }
+    75% { opacity: 1; transform: translateX(-4%) scaleY(1); }
+    100% { opacity: 0; transform: translateX(-18%) scaleY(0.92); }
+  }
+
+  .three-banner.play-left { animation: threeBannerSweepLeft 1.6s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+  .three-banner.play-right { animation: threeBannerSweepRight 1.6s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+  /* =========================================================
+     BANDEAU DU HAUT (MODE NORMAL)
+     ========================================================= */
+  .scoreboard-wrapper {
+    display: flex;
+    justify-content: center;
+    padding-top: 34px;
+    position: relative;
+    z-index: 20;
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+
+  .scoreboard-wrapper.hidden-mode { display: none; }
+
+  .scoreboard-wrapper.slide-in {
+    animation: topBarDropIn 0.48s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+
+  @keyframes topBarDropIn {
+    0% { opacity: 0; transform: translateY(-48px) scale(0.94); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  .scoreboard {
+    display: flex;
+    align-items: stretch;
+    background: linear-gradient(180deg, var(--cd74-navy) 0%, var(--cd74-navy-dark) 100%);
+    border-radius: 10px;
+    box-shadow: 0 8px 24px rgba(14, 18, 44, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    color: var(--cd74-white);
+    height: 76px;
+    position: relative;
+  }
+
+  .partner-badge {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 12px;
+    background: rgba(255, 255, 255, 0.96);
+    border-radius: 9px 0 0 9px;
+    border-right: 3px solid var(--cd74-ball);
+  }
+
+  .partner-badge img {
+    height: 52px;
+    width: auto;
+    object-fit: contain;
+    display: block;
+  }
+
+  .team {
+    display: flex;
+    align-items: center;
+    padding: 0 18px;
+    gap: 14px;
+    min-width: 280px;
+    position: relative;
+  }
+
+  .team-left {
+    justify-content: flex-start;
+    border-right: 1px solid rgba(255, 255, 255, 0.14);
+  }
+
+  .team-right {
+    justify-content: flex-end;
+    border-left: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 0 10px 10px 0;
+  }
+
+  .team-logo {
+    width: 50px;
+    height: 50px;
+    object-fit: contain;
+    background: rgba(255, 255, 255, 0.08);
+    border-radius: 6px;
+    padding: 3px;
+    flex-shrink: 0;
+  }
+
+  .team-info {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .team-right .team-info { align-items: flex-end; }
+
+  .team-name {
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    line-height: 1;
+  }
+
+  .fouls-container {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .foul-pip {
+    width: 18px;
+    height: 7px;
+    background-color: rgba(255, 255, 255, 0.2);
+    border-radius: 2px;
+    transition: all 0.25s ease;
+  }
+
+  .foul-pip.active {
+    background-color: var(--cd74-ball);
+    box-shadow: 0 0 6px rgba(223, 124, 51, 0.65);
+  }
+
+  @keyframes pipFifthPop {
+    0% { transform: scale(1); }
+    45% { transform: scale(1.22); }
+    100% { transform: scale(1); }
+  }
+
+  @keyframes penaltyPulse {
+    0%, 100% { box-shadow: 0 0 7px rgba(239, 68, 68, 0.55); }
+    50% { box-shadow: 0 0 14px rgba(239, 68, 68, 0.95); }
+  }
+
+  @keyframes penaltyBadgeIn {
+    0% { opacity: 0; transform: translateX(-6px) scale(0.92); }
+    100% { opacity: 1; transform: translateX(0) scale(1); }
+  }
+
+  .fouls-container.penalty .foul-pip.active {
+    background-color: var(--cd74-penalty);
+    animation: penaltyPulse 1.8s ease-in-out infinite;
+  }
+
+  .fouls-container.penalty .foul-pip.fifth-pop {
+    animation: pipFifthPop 0.35s ease, penaltyPulse 1.8s ease-in-out infinite;
+  }
+
+  .penalty-badge {
+    font-size: 10px;
+    font-weight: 900;
+    background-color: var(--cd74-penalty);
+    color: white;
+    padding: 1px 5px;
+    border-radius: 3px;
+    margin-left: 4px;
+    display: none;
+    letter-spacing: 0.5px;
+  }
+
+  .fouls-container.penalty .penalty-badge {
+    display: inline-block;
+    animation: penaltyBadgeIn 0.28s ease-out;
+  }
+
+  .score-slot {
+    position: relative;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .score {
+    font-size: 42px;
+    font-weight: 900;
+    min-width: 75px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    background: linear-gradient(180deg, var(--cd74-mountain-light) 0%, var(--cd74-mountain) 100%);
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 12px;
+    transition: color 0.2s ease, background-color 0.2s ease;
+  }
+
+  .point-popup {
+    position: absolute;
+    top: -32px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 3px 9px;
+    border-radius: 6px;
+    font-size: 15px;
+    font-weight: 900;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    background-color: var(--cd74-mountain);
+    color: var(--cd74-white);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+  }
+
+  .point-popup.is-three {
+    background-color: var(--cd74-ball);
+    color: var(--cd74-navy-dark);
+    font-size: 17px;
+  }
+
+  @keyframes pointPopupFloat {
+    0% { opacity: 0; transform: translate(-50%, 6px) scale(0.85); }
+    20% { opacity: 1; transform: translate(-50%, -2px) scale(1.06); }
+    75% { opacity: 1; transform: translate(-50%, -8px) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -14px) scale(0.95); }
+  }
+
+  .point-popup.show { animation: pointPopupFloat 1.5s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+  @keyframes scorePopLight {
+    0% { transform: scale(1); color: var(--cd74-white); }
+    40% { transform: scale(1.12); color: var(--cd74-ball-light); }
+    100% { transform: scale(1); color: var(--cd74-white); }
+  }
+
+  @keyframes scorePopThree {
+    0% { transform: scale(1); color: var(--cd74-white); }
+    35% { transform: scale(1.26) translateY(-2px); color: var(--cd74-ball-light); box-shadow: inset 0 0 18px rgba(223, 124, 51, 0.6); }
+    70% { transform: scale(0.96); }
+    100% { transform: scale(1); color: var(--cd74-white); }
+  }
+
+  .score.anim-light { animation: scorePopLight 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
+  .score.anim-three { animation: scorePopThree 0.75s cubic-bezier(0.22, 1, 0.36, 1); }
+
+  .center-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 0 22px;
+    background: var(--cd74-navy-dark);
+    min-width: 165px;
+  }
+
+  .period {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--cd74-ball-light);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin-bottom: 2px;
+    white-space: nowrap;
+  }
+
+  .timer {
+    font-size: 32px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 1px;
+    line-height: 1;
+    color: var(--cd74-white);
+    transition: color 0.15s ease;
+  }
+
+  .timer.stopped { color: var(--cd74-penalty); }
+
+  /* =========================================================
+     BANDEAU DU BAS : CATÉGORIE + COMPÉTITION + ZONE LIBRE
+     ========================================================= */
+  .bottom-stack {
+    position: fixed;
+    left: 50%;
+    bottom: 32px;
+    transform: translateX(-50%);
+    z-index: 25;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    max-width: 92vw;
+    pointer-events: none;
+  }
+
+  .context-pill {
+    display: none;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 18px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, rgba(24, 29, 70, 0.96) 0%, rgba(14, 18, 44, 0.96) 100%);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+    color: var(--cd74-white);
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    max-width: 100%;
+  }
+
+  .context-pill.visible {
+    display: inline-flex;
+    animation: bottomFadeIn 0.32s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+
+  .context-cat {
+    font-size: 12px;
+    font-weight: 950;
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: rgba(36, 102, 152, 0.45);
+    color: var(--cd74-white);
+    border: 1px solid rgba(255, 255, 255, 0.32);
+    flex-shrink: 0;
+  }
+
+  .context-comp {
+    font-size: 13px;
+    font-weight: 800;
+    color: #f8fafc;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .custom-note-box {
+    display: none;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 20px;
+    border-radius: 10px;
+    background: linear-gradient(180deg, rgba(24, 29, 70, 0.96) 0%, rgba(14, 18, 44, 0.96) 100%);
+    border: 1px solid rgba(223, 124, 51, 0.55);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.72);
+    color: #f8fafc;
+    max-width: 100%;
+  }
+
+  .custom-note-box.visible {
+    display: inline-flex;
+    animation: bottomFadeIn 0.34s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+
+  .custom-note-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: var(--cd74-ball);
+    box-shadow: 0 0 10px rgba(223, 124, 51, 0.85);
+    flex-shrink: 0;
+  }
+
+  .custom-note-text {
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  @keyframes bottomFadeIn {
+    0% { opacity: 0; transform: translateY(10px) scale(0.97); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  /* =========================================================
+     ÉCRAN SPÉCIAL : AVANT MATCH / TEMPS MORT / MI-TEMPS / ENTRE-QT / FIN DE MATCH
+     ========================================================= */
+  .break-overlay {
+    position: fixed;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 30;
+    background: rgba(14, 18, 44, 0.62);
+    backdrop-filter: blur(5px);
+  }
+
+  .break-overlay.active { display: flex; }
+
+  .break-overlay.animate-in .break-card {
+    animation: breakCardZoomIn 0.48s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+
+  .break-overlay.animate-in .break-team.left {
+    animation: breakTeamSlideLeft 0.55s cubic-bezier(0.16, 1, 0.3, 1) 0.08s both;
+  }
+
+  .break-overlay.animate-in .break-team.right {
+    animation: breakTeamSlideRight 0.55s cubic-bezier(0.16, 1, 0.3, 1) 0.08s both;
+  }
+
+  .break-overlay.animate-in .break-center {
+    animation: breakCenterPop 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.14s both;
+  }
+
+  @keyframes breakCardZoomIn {
+    0% { opacity: 0; transform: scale(0.88) translateY(24px); }
+    100% { opacity: 1; transform: scale(1) translateY(0); }
+  }
+
+  @keyframes breakTeamSlideLeft {
+    0% { opacity: 0; transform: translateX(-38px); }
+    100% { opacity: 1; transform: translateX(0); }
+  }
+
+  @keyframes breakTeamSlideRight {
+    0% { opacity: 0; transform: translateX(38px); }
+    100% { opacity: 1; transform: translateX(0); }
+  }
+
+  @keyframes breakCenterPop {
+    0% { opacity: 0; transform: scale(0.82); }
+    100% { opacity: 1; transform: scale(1); }
+  }
+
+  .break-card {
+    background: linear-gradient(180deg, var(--cd74-navy) 0%, var(--cd74-navy-dark) 100%);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-top: 5px solid var(--cd74-ball);
+    border-radius: 18px;
+    padding: 36px 46px;
+    min-width: 800px;
+    max-width: 92vw;
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.82);
+    color: var(--cd74-white);
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+  }
+
+  .break-header {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    text-align: center;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+    padding-bottom: 18px;
+  }
+
+  .break-partner-logo {
+    height: 64px;
+    width: auto;
+    background: rgba(255, 255, 255, 0.96);
+    padding: 6px 10px;
+    border-radius: 10px;
+    margin-bottom: 4px;
+  }
+
+  .break-tag {
+    display: inline-block;
+    padding: 5px 14px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 900;
+    letter-spacing: 2.5px;
+    text-transform: uppercase;
+    background: rgba(36, 102, 152, 0.45);
+    color: var(--cd74-white);
+    border: 1px solid rgba(223, 124, 51, 0.65);
+  }
+
+  .break-title {
+    font-size: 36px;
+    font-weight: 950;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  .break-matchup {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 28px;
+  }
+
+  .break-team {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+  }
+
+  .break-team.left { justify-content: flex-start; }
+
+  .break-team.right {
+    justify-content: flex-end;
+    text-align: right;
+  }
+
+  .break-logo {
+    width: 86px;
+    height: 86px;
+    object-fit: contain;
+    background: rgba(255, 255, 255, 0.08);
+    border-radius: 14px;
+    padding: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    flex-shrink: 0;
+  }
+
+  .break-team-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .break-team-name {
+    font-size: 28px;
+    font-weight: 900;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    line-height: 1.05;
+  }
+
+  .break-fouls-text {
+    font-size: 14px;
+    font-weight: 700;
+    color: #cbd5e1;
+  }
+
+  .break-fouls-text.penalty { color: #f87171; }
+
+  .break-center {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    background: rgba(0, 0, 0, 0.35);
+    padding: 18px 28px;
+    border-radius: 14px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+  }
+
+  .break-scores {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    font-size: 56px;
+    font-weight: 950;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+
+  .break-vs {
+    font-size: 32px;
+    font-weight: 900;
+    letter-spacing: 3px;
+    color: var(--cd74-ball-light);
+    display: none;
+  }
+
+  .break-overlay.mode-prematch .break-scores { display: none; }
+  .break-overlay.mode-prematch .break-vs { display: block; }
+
+  .break-overlay.mode-prematch .break-fouls-text,
+  .break-overlay.mode-final .break-fouls-text { display: none; }
+
+  .break-sep {
+    font-size: 36px;
+    color: var(--cd74-ball);
+  }
+
+  .break-subinfo {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: #cbd5e1;
+  }
+
+  .break-timer {
+    font-variant-numeric: tabular-nums;
+    color: var(--cd74-white);
+  }
+
+  .break-timer.stopped { color: var(--cd74-penalty); }
+</style>
+</head>
+<body>
+
+  <!-- Transition stinger (~2.4s) aux couleurs du Comité -->
+  <div id="mode-stinger" class="mode-stinger">
+    <div class="stinger-band-top"></div>
+    <div class="stinger-band-bottom"></div>
+    <div class="stinger-center-ring-outer"></div>
+    <div class="stinger-center-ring-inner"></div>
+
+    <div class="stinger-ball ball-hero">
+      <svg viewBox="0 0 64 64">
+        <circle cx="32" cy="32" r="29" fill="#df7c33" stroke="#ffedd5" stroke-width="2.5"/>
+        <path d="M32 3 V61" stroke="#181d46" stroke-width="2.6" fill="none"/>
+        <path d="M3 32 H61" stroke="#181d46" stroke-width="2.6" fill="none"/>
+        <path d="M11 11 C22 21, 22 43, 11 53" stroke="#181d46" stroke-width="2.6" fill="none"/>
+        <path d="M53 11 C42 21, 42 43, 53 53" stroke="#181d46" stroke-width="2.6" fill="none"/>
+      </svg>
+    </div>
+
+    <div class="stinger-ball ball-left">
+      <svg viewBox="0 0 64 64">
+        <circle cx="32" cy="32" r="29" fill="#246698" stroke="#e0f2fe" stroke-width="2.5"/>
+        <path d="M32 3 V61" stroke="#181d46" stroke-width="2.6" fill="none"/>
+        <path d="M3 32 H61" stroke="#181d46" stroke-width="2.6" fill="none"/>
+        <path d="M11 11 C22 21, 22 43, 11 53" stroke="#181d46" stroke-width="2.6" fill="none"/>
+        <path d="M53 11 C42 21, 42 43, 53 53" stroke="#181d46" stroke-width="2.6" fill="none"/>
+      </svg>
+    </div>
+
+    <div class="stinger-ball ball-right">
+      <svg viewBox="0 0 64 64">
+        <circle cx="32" cy="32" r="29" fill="#246698" stroke="#e0f2fe" stroke-width="2.5"/>
+        <path d="M32 3 V61" stroke="#181d46" stroke-width="2.6" fill="none"/>
+        <path d="M3 32 H61" stroke="#181d46" stroke-width="2.6" fill="none"/>
+        <path d="M11 11 C22 21, 22 43, 11 53" stroke="#181d46" stroke-width="2.6" fill="none"/>
+        <path d="M53 11 C42 21, 42 43, 53 53" stroke="#181d46" stroke-width="2.6" fill="none"/>
+      </svg>
+    </div>
+
+    <div class="stinger-ball ball-mini-top-right">
+      <svg viewBox="0 0 64 64">
+        <circle cx="32" cy="32" r="29" fill="#f3a15c" stroke="#fef3c7" stroke-width="2.5"/>
+        <path d="M32 3 V61" stroke="#181d46" stroke-width="2.8" fill="none"/>
+        <path d="M3 32 H61" stroke="#181d46" stroke-width="2.8" fill="none"/>
+      </svg>
+    </div>
+
+    <div class="stinger-ball ball-mini-bot-left">
+      <svg viewBox="0 0 64 64">
+        <circle cx="32" cy="32" r="29" fill="#f3a15c" stroke="#fef3c7" stroke-width="2.5"/>
+        <path d="M32 3 V61" stroke="#181d46" stroke-width="2.8" fill="none"/>
+        <path d="M3 32 H61" stroke="#181d46" stroke-width="2.8" fill="none"/>
+      </svg>
+    </div>
+
+    <div class="stinger-title-box">
+      <img class="stinger-logo" src="./assets/logo-cd74-basketball.png" alt="Comité de Basketball Haute-Savoie">
+      <div id="stinger-sub" class="stinger-sub">COMITÉ HAUTE-SAVOIE</div>
+      <div id="stinger-main" class="stinger-main">FIN DE MATCH</div>
+    </div>
+  </div>
+
+  <!-- Grande animation +3 -->
+  <div id="three-banner" class="three-banner">
+    <div class="three-banner-content">
+      <span class="three-banner-pts">+3 PTS</span>
+      <span id="three-banner-team" class="three-banner-team">EXT</span>
+    </div>
+  </div>
+
+  <!-- Bandeau normal du haut -->
+  <div id="scoreboard-wrapper" class="scoreboard-wrapper">
+    <div class="scoreboard">
+      <div class="partner-badge">
+        <img src="./assets/logo-cd74-basketball.png" alt="Comité de Basketball Haute-Savoie">
+      </div>
+
+      <div class="team team-left">
+        <img id="logo-ext" src="" alt="Logo EXT" class="team-logo">
+        <div class="team-info">
+          <div class="team-name" id="name-ext">EXT</div>
+          <div class="fouls-container" id="fouls-ext">
+            <div class="foul-pip"></div>
+            <div class="foul-pip"></div>
+            <div class="foul-pip"></div>
+            <div class="foul-pip"></div>
+            <div class="foul-pip"></div>
+            <span class="penalty-badge">PÉNALITÉ</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="score-slot">
+        <div id="popup-ext" class="point-popup">+2</div>
+        <div class="score" id="score-ext">0</div>
+      </div>
+
+      <div class="center-box">
+        <div class="period" id="period-display">AVANT MATCH</div>
+        <div class="timer stopped" id="timer-display">10:00</div>
+      </div>
+
+      <div class="score-slot">
+        <div id="popup-dom" class="point-popup">+2</div>
+        <div class="score" id="score-dom">0</div>
+      </div>
+
+      <div class="team team-right">
+        <div class="team-info">
+          <div class="team-name" id="name-dom">DOM</div>
+          <div class="fouls-container" id="fouls-dom">
+            <span class="penalty-badge">PÉNALITÉ</span>
+            <div class="foul-pip"></div>
+            <div class="foul-pip"></div>
+            <div class="foul-pip"></div>
+            <div class="foul-pip"></div>
+            <div class="foul-pip"></div>
+          </div>
+        </div>
+        <img id="logo-dom" src="" alt="Logo DOM" class="team-logo">
+      </div>
+    </div>
+  </div>
+
+  <!-- Bandeau du bas -->
+  <div class="bottom-stack">
+    <div id="context-pill" class="context-pill">
+      <span id="context-cat" class="context-cat" style="display:none;"></span>
+      <span id="context-comp" class="context-comp" style="display:none;"></span>
+    </div>
+
+    <div id="custom-note-box" class="custom-note-box">
+      <span class="custom-note-dot"></span>
+      <span id="custom-note-text" class="custom-note-text"></span>
+    </div>
+  </div>
+
+  <!-- Carte centrale -->
+  <div id="break-overlay" class="break-overlay">
+    <div class="break-card">
+      <div class="break-header">
+        <img class="break-partner-logo" src="./assets/logo-cd74-basketball.png" alt="Comité de Basketball Haute-Savoie">
+        <span id="break-tag" class="break-tag">PRÉSENTATION</span>
+        <div id="break-title" class="break-title">AVANT MATCH</div>
+      </div>
+
+      <div class="break-matchup">
+        <div class="break-team left">
+          <img id="break-logo-ext" src="" alt="Logo EXT" class="break-logo">
+          <div class="break-team-meta">
+            <div id="break-name-ext" class="break-team-name">EXT</div>
+            <div id="break-fouls-ext" class="break-fouls-text">Fautes : 0 / 5</div>
+          </div>
+        </div>
+
+        <div class="break-center">
+          <div class="break-vs">VS</div>
+          <div class="break-scores">
+            <span id="break-score-ext">0</span>
+            <span class="break-sep">-</span>
+            <span id="break-score-dom">0</span>
+          </div>
+          <div class="break-subinfo">
+            <span id="break-period">AVANT MATCH</span>
+            <span>•</span>
+            <span id="break-timer" class="break-timer stopped">10:00</span>
+          </div>
+        </div>
+
+        <div class="break-team right">
+          <div class="break-team-meta">
+            <div id="break-name-dom" class="break-team-name">DOM</div>
+            <div id="break-fouls-dom" class="break-fouls-text">Fautes : 0 / 5</div>
+          </div>
+          <img id="break-logo-dom" src="" alt="Logo DOM" class="break-logo">
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const DB_URL = 'https://overlay-basket-obs-default-rtdb.europe-west1.firebasedatabase.app/match_basket.json';
+
+  const FALLBACK_LOGO = 'data:image/svg+xml;utf8,' + encodeURIComponent(`
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+      <rect width="64" height="64" rx="12" fill="#181d46"/>
+      <path d="M32 10 L50 17 V32 C50 44.5 42.3 52.8 32 56 C21.7 52.8 14 44.5 14 32 V17 Z" fill="#246698" stroke="#df7c33" stroke-width="2.5"/>
+      <circle cx="32" cy="33" r="8" fill="none" stroke="#ffffff" stroke-width="2.5"/>
+    </svg>
+  `);
+
+  const defaultState = {
+    nameExt: 'EXT',
+    nameDom: 'DOM',
+    logoExt: null,
+    logoDom: null,
+    scoreExt: 0,
+    scoreDom: 0,
+    foulsExt: 0,
+    foulsDom: 0,
+    period: 'AVANT MATCH',
+    timeRemaining: 600,
+    timerRunning: false,
+    penaltyLimit: 5,
+    overlayMode: 'normal',
+    category: '',
+    competition: '',
+    customNote: '',
+    customNoteVisible: false
+  };
+
+  let currentState = { ...defaultState };
+  let activeDisplayedMode = null;
+  let isFirstRender = true;
+  let modeSwitchTimer = null;
+  let stingerHideTimer = null;
+
+  function formatTime(totalSeconds) {
+    const safeSec = Math.max(0, Number(totalSeconds) || 0);
+    const mins = Math.floor(safeSec / 60);
+    const secs = safeSec % 60;
+    return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  }
+
+  function showPointPopup(popupId, diff) {
+    const popup = document.getElementById(popupId);
+    popup.textContent = `+${diff}`;
+    popup.classList.remove('show', 'is-three');
+    if (diff >= 3) popup.classList.add('is-three');
+    void popup.offsetWidth;
+    popup.classList.add('show');
+  }
+
+  function triggerThreeBanner(teamName, side) {
+    const banner = document.getElementById('three-banner');
+    const teamEl = document.getElementById('three-banner-team');
+    teamEl.textContent = teamName;
+    banner.classList.remove('play-left', 'play-right');
+    void banner.offsetWidth;
+    banner.classList.add(side === 'left' ? 'play-left' : 'play-right');
+  }
+
+  function triggerScoreAnimation(elementId, diff, popupId, teamName, side) {
+    if (diff <= 0) return;
+    const el = document.getElementById(elementId);
+    el.classList.remove('anim-light', 'anim-three');
+    void el.offsetWidth;
+
+    showPointPopup(popupId, diff);
+
+    if (diff >= 3) {
+      el.classList.add('anim-three');
+      triggerThreeBanner(teamName, side);
+    } else {
+      el.classList.add('anim-light');
+    }
+  }
+
+  function updateFoulsUI(containerId, foulsCount, prevFoulsCount, limit, reverseOrder, shouldAnimateNewPenalty) {
+    const container = document.getElementById(containerId);
+    const pips = container.querySelectorAll('.foul-pip');
+    const isPenalty = foulsCount >= limit;
+    const wasPenalty = prevFoulsCount >= limit;
+
+    container.classList.toggle('penalty', isPenalty);
+
+    pips.forEach((pip, index) => {
+      const effectiveIndex = reverseOrder ? (pips.length - 1 - index) : index;
+      if (effectiveIndex < foulsCount) {
+        pip.classList.add('active');
+      } else {
+        pip.classList.remove('active', 'fifth-pop');
+      }
+
+      if (shouldAnimateNewPenalty && isPenalty && !wasPenalty && effectiveIndex === limit - 1) {
+        pip.classList.remove('fifth-pop');
+        void pip.offsetWidth;
+        pip.classList.add('fifth-pop');
+      }
+    });
+  }
+
+  function applyLogo(imgElement, customLogoDataUrl, defaultFileName) {
+    imgElement.onerror = null;
+    if (customLogoDataUrl) {
+      imgElement.src = customLogoDataUrl;
+      imgElement.onerror = () => {
+        imgElement.onerror = null;
+        imgElement.src = FALLBACK_LOGO;
+      };
+      return;
+    }
+    imgElement.src = defaultFileName;
+    imgElement.onerror = () => {
+      imgElement.onerror = null;
+      imgElement.src = FALLBACK_LOGO;
+    };
+  }
+
+  function getStingerLabels(mode) {
+    if (mode === 'prematch') return { sub: 'COUP D’ENVOI BIENTÔT', main: 'AVANT MATCH' };
+    if (mode === 'timeout') return { sub: 'ARRÊT DE JEU', main: 'TEMPS MORT' };
+    if (mode === 'halftime') return { sub: 'PAUSE MATCH', main: 'MI-TEMPS' };
+    if (mode === 'between') return { sub: 'CHANGEMENT DE PÉRIODE', main: 'ENTRE-QUARTS-TEMPS' };
+    if (mode === 'final') return { sub: 'SCORE FINAL', main: 'FIN DE MATCH' };
+    return { sub: currentState.period || 'MATCH EN COURS', main: 'RETOUR AU JEU' };
+  }
+
+  function commitDisplayMode(mode, withEntryAnim) {
+    const topWrapper = document.getElementById('scoreboard-wrapper');
+    const breakEl = document.getElementById('break-overlay');
+    const tagEl = document.getElementById('break-tag');
+    const titleEl = document.getElementById('break-title');
+
+    breakEl.classList.remove('active', 'mode-prematch', 'mode-timeout', 'mode-halftime', 'mode-between', 'mode-final', 'animate-in');
+    topWrapper.classList.remove('slide-in');
+
+    if (mode === 'prematch' || mode === 'timeout' || mode === 'halftime' || mode === 'between' || mode === 'final') {
+      topWrapper.classList.add('hidden-mode');
+      breakEl.classList.add('active');
+
+      if (withEntryAnim) {
+        void breakEl.offsetWidth;
+        breakEl.classList.add('animate-in');
+      }
+
+      if (mode === 'prematch') {
+        breakEl.classList.add('mode-prematch');
+        tagEl.textContent = 'PRÉSENTATION';
+        titleEl.textContent = 'AVANT MATCH';
+      } else if (mode === 'timeout') {
+        breakEl.classList.add('mode-timeout');
+        tagEl.textContent = 'ARRÊT DE JEU';
+        titleEl.textContent = 'TEMPS MORT';
+      } else if (mode === 'halftime') {
+        breakEl.classList.add('mode-halftime');
+        tagEl.textContent = 'PAUSE MATCH';
+        titleEl.textContent = 'MI-TEMPS';
+      } else if (mode === 'between') {
+        breakEl.classList.add('mode-between');
+        tagEl.textContent = 'CHANGEMENT DE PÉRIODE';
+        titleEl.textContent = 'ENTRE-QUARTS-TEMPS';
+      } else if (mode === 'final') {
+        breakEl.classList.add('mode-final');
+        tagEl.textContent = 'RENCONTRE TERMINÉE';
+        titleEl.textContent = 'FIN DE MATCH';
+      }
+    } else {
+      topWrapper.classList.remove('hidden-mode');
+      if (withEntryAnim) {
+        void topWrapper.offsetWidth;
+        topWrapper.classList.add('slide-in');
+      }
+    }
+  }
+
+  function playModeTransition(targetMode) {
+    const stinger = document.getElementById('mode-stinger');
+    const labels = getStingerLabels(targetMode);
+
+    document.getElementById('stinger-sub').textContent = labels.sub;
+    document.getElementById('stinger-main').textContent = labels.main;
+
+    clearTimeout(modeSwitchTimer);
+    clearTimeout(stingerHideTimer);
+
+    stinger.classList.remove('playing');
+    void stinger.offsetWidth;
+    stinger.classList.add('playing');
+
+    modeSwitchTimer = setTimeout(() => {
+      commitDisplayMode(targetMode, true);
+    }, 1050);
+
+    stingerHideTimer = setTimeout(() => {
+      stinger.classList.remove('playing');
+    }, 2460);
+  }
+
+  function updateBottomOverlay(catVal, compVal, noteVal, noteVisible) {
+    const pill = document.getElementById('context-pill');
+    const catEl = document.getElementById('context-cat');
+    const compEl = document.getElementById('context-comp');
+
+    const cleanCat = String(catVal || '').trim();
+    const cleanComp = String(compVal || '').trim();
+
+    if (cleanCat) {
+      catEl.textContent = cleanCat;
+      catEl.style.display = 'inline-block';
+    } else {
+      catEl.textContent = '';
+      catEl.style.display = 'none';
+    }
+
+    if (cleanComp) {
+      compEl.textContent = cleanComp;
+      compEl.style.display = 'inline-block';
+    } else {
+      compEl.textContent = '';
+      compEl.style.display = 'none';
+    }
+
+    pill.classList.toggle('visible', Boolean(cleanCat || cleanComp));
+
+    const noteBox = document.getElementById('custom-note-box');
+    const noteTextEl = document.getElementById('custom-note-text');
+    const cleanNote = String(noteVal || '').trim();
+
+    if (noteVisible && cleanNote) {
+      noteTextEl.textContent = cleanNote;
+      noteBox.classList.add('visible');
+    } else {
+      noteTextEl.textContent = '';
+      noteBox.classList.remove('visible');
+    }
+  }
+
+  function updateBreakCardData(nameExt, nameDom, scoreExt, scoreDom, foulsExt, foulsDom, limit, period, timeStr, isRunning, mode) {
+    document.getElementById('break-name-ext').textContent = nameExt;
+    document.getElementById('break-name-dom').textContent = nameDom;
+    document.getElementById('break-score-ext').textContent = scoreExt;
+    document.getElementById('break-score-dom').textContent = scoreDom;
+    document.getElementById('break-period').textContent = mode === 'final' ? 'SCORE FINAL' : period;
+
+    const breakTimer = document.getElementById('break-timer');
+    breakTimer.textContent = timeStr;
+    breakTimer.classList.toggle('stopped', !isRunning);
+
+    const foulsExtEl = document.getElementById('break-fouls-ext');
+    foulsExtEl.textContent = foulsExt >= limit ? `Fautes : ${foulsExt} / ${limit} • PÉNALITÉ` : `Fautes : ${foulsExt} / ${limit}`;
+    foulsExtEl.classList.toggle('penalty', foulsExt >= limit);
+
+    const foulsDomEl = document.getElementById('break-fouls-dom');
+    foulsDomEl.textContent = foulsDom >= limit ? `Fautes : ${foulsDom} / ${limit} • PÉNALITÉ` : `Fautes : ${foulsDom} / ${limit}`;
+    foulsDomEl.classList.toggle('penalty', foulsDom >= limit);
+
+    applyLogo(document.getElementById('break-logo-ext'), currentState.logoExt, 'EXT.png');
+    applyLogo(document.getElementById('break-logo-dom'), currentState.logoDom, 'DOM.png');
+  }
+
+  function render(incomingData) {
+    const prevScoreExt = Number(currentState.scoreExt) || 0;
+    const prevScoreDom = Number(currentState.scoreDom) || 0;
+    const prevFoulsExt = Number(currentState.foulsExt) || 0;
+    const prevFoulsDom = Number(currentState.foulsDom) || 0;
+
+    if (incomingData && typeof incomingData === 'object') {
+      currentState = { ...defaultState, ...incomingData };
+      try {
+        localStorage.setItem('basket_widget_state', JSON.stringify(currentState));
+      } catch (e) {}
+    }
+
+    const nextScoreExt = Number(currentState.scoreExt) || 0;
+    const nextScoreDom = Number(currentState.scoreDom) || 0;
+    const nextFoulsExt = Number(currentState.foulsExt) || 0;
+    const nextFoulsDom = Number(currentState.foulsDom) || 0;
+    const limit = currentState.penaltyLimit || 5;
+    const nameExt = currentState.nameExt || 'EXT';
+    const nameDom = currentState.nameDom || 'DOM';
+    const period = currentState.period || 'AVANT MATCH';
+    const nextMode = currentState.overlayMode || 'normal';
+
+    document.getElementById('name-ext').textContent = nameExt;
+    document.getElementById('name-dom').textContent = nameDom;
+    document.getElementById('score-ext').textContent = nextScoreExt;
+    document.getElementById('score-dom').textContent = nextScoreDom;
+    document.getElementById('period-display').textContent = period;
+
+    if (!isFirstRender) {
+      if (nextScoreExt > prevScoreExt) {
+        triggerScoreAnimation('score-ext', nextScoreExt - prevScoreExt, 'popup-ext', nameExt, 'left');
+      }
+      if (nextScoreDom > prevScoreDom) {
+        triggerScoreAnimation('score-dom', nextScoreDom - prevScoreDom, 'popup-dom', nameDom, 'right');
+      }
+    }
+
+    applyLogo(document.getElementById('logo-ext'), currentState.logoExt, 'EXT.png');
+    applyLogo(document.getElementById('logo-dom'), currentState.logoDom, 'DOM.png');
+
+    const timerEl = document.getElementById('timer-display');
+    const sec = Number(currentState.timeRemaining) || 0;
+    const formattedTime = formatTime(sec);
+    timerEl.textContent = formattedTime;
+    timerEl.classList.toggle('stopped', !currentState.timerRunning);
+
+    updateFoulsUI('fouls-ext', nextFoulsExt, prevFoulsExt, limit, false, !isFirstRender);
+    updateFoulsUI('fouls-dom', nextFoulsDom, prevFoulsDom, limit, true, !isFirstRender);
+
+    updateBottomOverlay(
+      currentState.category,
+      currentState.competition,
+      currentState.customNote,
+      Boolean(currentState.customNoteVisible)
+    );
+
+    updateBreakCardData(
+      nameExt,
+      nameDom,
+      nextScoreExt,
+      nextScoreDom,
+      nextFoulsExt,
+      nextFoulsDom,
+      limit,
+      period,
+      formattedTime,
+      Boolean(currentState.timerRunning),
+      nextMode
+    );
+
+    if (activeDisplayedMode === null) {
+      activeDisplayedMode = nextMode;
+      commitDisplayMode(nextMode, false);
+    } else if (nextMode !== activeDisplayedMode) {
+      activeDisplayedMode = nextMode;
+      playModeTransition(nextMode);
+    }
+
+    isFirstRender = false;
+  }
+
+  const localSaved = localStorage.getItem('basket_widget_state');
+  if (localSaved) {
+    try {
+      currentState = { ...defaultState, ...JSON.parse(localSaved) };
+    } catch (e) {}
+  }
+  render(currentState);
+
+  function startFirebaseStream() {
+    const eventSource = new EventSource(DB_URL);
+
+    eventSource.addEventListener('put', (event) => {
+      try {
+        const payload = JSON.parse(event.data);
+        if (payload.path === '/') {
+          render(payload.data || defaultState);
+        } else if (payload.path && payload.path.startsWith('/')) {
+          const key = payload.path.slice(1);
+          render({ ...currentState, [key]: payload.data });
+        }
+      } catch (e) {}
+    });
+
+    eventSource.addEventListener('patch', (event) => {
+      try {
+        const payload = JSON.parse(event.data);
+        if (payload.path === '/' && payload.data) {
+          render({ ...currentState, ...payload.data });
+        }
+      } catch (e) {}
+    });
+
+    eventSource.onerror = () => {
+      eventSource.close();
+      setTimeout(startFirebaseStream, 2000);
+    };
+  }
+
+  startFirebaseStream();
+</script>
+</body>
+</html>
